@@ -121,7 +121,7 @@ function overview() {
       </tbody></table></div></main>`;
   }
   return `<main class="page"><div class="page-head"><div><p class="crumbs">${ORG}</p><h1 class="t-title">Forms</h1></div></div>
-    <div class="card"><div class="empty">
+    <div class="card aura"><div class="empty">
       <div class="empty-art"><img src="${MARK}" alt="" width="40" height="40"></div>
       <h2 class="t-display">Ready to get started?</h2>
       <p>Most teams start from a form they already use. Upload it and Addo turns it into a form people can fill in and sign with MitID.</p>
@@ -148,7 +148,7 @@ function upload() {
 const READ_STEPS = ['Reading 3 pages', 'Finding questions and answer types', 'Turning “fill in only if…” into rules', 'Setting up MitID signing and e-Boks delivery'];
 function reading() {
   const n = S.readN || 0;
-  return `<main class="page"><div class="reading">
+  return `<main class="page"><div class="reading aura">
     <div class="file-row" style="width:100%"><span class="f-ico">PDF</span><span class="f-meta"><b>${PDF.name}</b><small>${PDF.pages} pages · ${PDF.size}</small></span><span class="tag ai">${I('spark', 13)}Reading</span></div>
     <img class="r-mark" src="${MARK}" alt="">
     <h2 class="t-heading">Turning your PDF into a form</h2>
@@ -181,7 +181,7 @@ function question(f, sec, cls = '') {
 function sectionCard(s, i) {
   const ai = !s.accepted;
   return `<section class="f-section" id="sec-${s.id}">
-    <header><span class="t-caption muted">${i + 1}</span><h3>${esc(s.title)}</h3>${ai ? `<span class="tag ai">${I('spark', 12)}AI draft</span>` : `<span class="tag ok">${I('check', 12)}Checked</span>`}</header>
+    <header><span class="num">${i + 1}</span><h3>${esc(s.title)}</h3>${ai ? `<span class="tag ai">${I('spark', 12)}AI draft</span>` : `<span class="tag ok">${I('check', 12)}Checked</span>`}</header>
     ${s.fields.filter((f) => f.on).map((f) => question(f, s, (ai ? 'ai ' : '') + (S.focus === s.id ? 'focus' : ''))).join('')}
   </section>`;
 }
@@ -235,7 +235,7 @@ function guided() {
       <div class="proposal">
         ${s.fields.map((f, j) => `<div class="prop-row ${f.on ? '' : 'off'}">
           <label class="check" title="${f.on ? 'Remove' : 'Keep'} this ${f.type === 'sign' ? 'signature' : 'question'}"><input type="checkbox" ${f.on ? 'checked' : ''} data-a="toggle-field" data-s="${s.id}" data-f="${j}"><span class="sr-only">Keep</span></label>
-          <span style="display:grid;gap:2px;flex:1"><b>${esc(f.label)}</b>${f.rule ? `<span class="rule t-caption" style="color:var(--action-hover);display:flex;gap:4px;align-items:center">${I('branch', 13)}${esc(f.rule)}</span>` : ''}${f.from ? `<span class="t-caption muted">Filled in from MitID</span>` : ''}</span>
+          <span style="display:grid;gap:2px;flex:1"><b>${esc(f.label)}</b>${f.rule ? `<span class="rule t-caption" style="color:var(--accent-text);display:flex;gap:4px;align-items:center">${I('branch', 13)}${esc(f.rule)}</span>` : ''}${f.from ? `<span class="t-caption muted">Filled in from MitID</span>` : ''}</span>
           <span class="p-type">${TYPE[f.type]}</span></div>`).join('')}
       </div>
       <button class="btn ghost sm" style="justify-self:start" data-a="noop">${I('plus', 15)}Add a question</button>`;
@@ -244,7 +244,7 @@ function guided() {
       <div class="canvas" style="max-width:none">${S.sections.map((s, i) => sectionCard({ ...s, accepted: true }, i)).join('')}</div>`;
   }
   return `<main class="guided">${stepper}${body}
-    <div style="display:flex;gap:8px;justify-content:space-between;position:sticky;bottom:16px;background:var(--surface);padding:12px;border-radius:var(--radius-md);box-shadow:var(--shadow-2)">
+    <div class="guided-bar glass">
       <button class="btn secondary" data-a="g-back">${I('arrowLeft', 16)}${n === 0 ? 'Cancel' : 'Back'}</button>
       ${n < last ? `<button class="btn primary" data-a="g-next">${n === 0 ? 'Yes, continue' : 'Looks right, next'}${I('arrowRight', 16)}</button>` : `<button class="btn primary" data-a="to-publish">Continue to publish${I('arrowRight', 16)}</button>`}
     </div></main>`;
@@ -282,7 +282,7 @@ function publish() {
             <div style="display:flex;gap:16px"><label class="check"><input type="checkbox" checked disabled>Danish</label><label class="check"><input type="checkbox" ${st.lang.en ? 'checked' : ''} data-a="lang">English</label></div></div>
         </div>
         <div class="price">
-          <div style="display:flex;gap:8px;align-items:center"><span style="color:var(--action)">${I('coin')}</span><b>What it costs</b></div>
+          <div style="display:flex;gap:8px;align-items:center"><span class="p-ico">${I('coin', 16)}</span><b>What it costs</b></div>
           <div class="p-line"><span>Each completed and signed form</span><b>1 credit</b></div>
           <div class="p-line"><span>Credits left on your plan</span><b>48</b></div>
           <div class="p-line"><span>Unused credits</span><b>Move to next year</b></div>
@@ -299,7 +299,7 @@ function publish() {
 function done() {
   const c = counts();
   const t = S.tEnd && S.t0 ? mmss(S.tEnd - S.t0) : '–';
-  return `<main class="page"><div class="live">
+  return `<main class="page"><div class="live aura">
     <span class="d-mark">${I('check', 34, 2.2)}</span>
     <h1 class="t-display">Your form is live</h1>
     <p class="muted">Send the link to new tenants, or add it to your move-in email. You are notified when someone signs.</p>
@@ -312,7 +312,7 @@ function done() {
 function modal() {
   if (S.modal === 'signer') return `<div class="scrim" data-a="close" role="dialog" aria-modal="true" aria-label="Tenant preview"><div style="display:grid;gap:12px;justify-items:center" data-stop>${signerScreen()}<button class="btn secondary" data-a="close" style="background:var(--surface)">Close preview</button></div></div>`;
   if (S.modal === 'help') return `<div class="scrim" data-a="close" role="dialog" aria-modal="true" aria-label="Help"><div class="modal" data-stop><div class="m-body">
-      <div style="display:flex;align-items:center;gap:8px"><span style="color:var(--assist-ink)">${I('help', 22)}</span><h2>Help, in Danish or English</h2><button class="icon-btn sm" style="margin-left:auto" data-a="close" aria-label="Close">${I('x', 16)}</button></div>
+      <div style="display:flex;align-items:center;gap:8px"><span style="color:var(--accent-text)">${I('help', 22)}</span><h2>Help, in Danish or English</h2><button class="icon-btn sm" style="margin-left:auto" data-a="close" aria-label="Close">${I('x', 16)}</button></div>
       <div class="notice ai">${I('spark')}<span><b>Ask about this screen.</b> For example: “How do I show a question only to some tenants?”</span></div>
       <input class="input" placeholder="Write your question" aria-label="Your question">
       <div class="set-row" style="padding:0;border:0"><span class="set-text"><b>Talk to a person</b><small>Chat or phone, weekdays 8–17. Usually answers in a few minutes.</small></span><button class="btn secondary sm" data-a="close">Start chat</button></div>

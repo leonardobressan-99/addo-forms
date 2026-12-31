@@ -1,43 +1,49 @@
 /* Addo Forms design tokens. Generated from tokens.json by tools/build-tokens.py. Do not edit by hand. */
 :root {
-  /* Brand */
-  --brand-orange: #F58440;
-  --brand-orange-light: #FABD91;
-  --brand-gradient: linear-gradient(135deg, #FABD91 0%, #F8A974 43%, #F58440 100%);
-  --brand-ink: #171717;
-  /* Action */
-  --action: #2471B5;
-  --action-hover: #1B5A92;
-  --action-tint: #EAF2FA;
-  --action-ink: #FFFFFF;
-  /* Assist */
-  --assist: #EF7D36;
-  --assist-tint: #FEF2EA;
-  --assist-ink: #9A4A16;
-  /* Ink */
+  /* Accent */
+  --accent: #F58440;
+  --accent-light: #FABD91;
+  --accent-strong: #E06A24;
+  --accent-text: #A9480F;
+  --accent-tint: #FFF1E6;
+  --accent-on: #171717;
+  --accent-gradient: linear-gradient(135deg, #FABD91 0%, #F8A974 43%, #F58440 100%);
+  /* Glass */
+  --glass-accent: linear-gradient(135deg, rgba(255, 200, 160, .94) 0%, rgba(248, 150, 92, .94) 52%, rgba(238, 112, 44, .96) 100%);
+  --glass-accent-hover: linear-gradient(135deg, rgba(255, 186, 140, .96) 0%, rgba(245, 132, 64, .96) 52%, rgba(224, 106, 36, .98) 100%);
+  --glass-accent-soft: linear-gradient(135deg, rgba(255, 241, 230, .82) 0%, rgba(253, 214, 186, .62) 100%);
+  --glass-white: rgba(255, 255, 255, .68);
+  --glass-dark: rgba(23, 23, 23, .74);
+  --glass-border: rgba(255, 255, 255, .6);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -1px 0 rgba(150, 64, 16, .14);
+  --glass-blur: blur(18px) saturate(170%);
+  --glow-accent: 0 10px 28px -8px rgba(238, 112, 44, .55);
+  --aura: radial-gradient(40% 50% at 15% 10%, rgba(250, 189, 145, .55) 0%, transparent 70%), radial-gradient(35% 45% at 90% 20%, rgba(245, 132, 64, .28) 0%, transparent 70%), radial-gradient(45% 55% at 60% 100%, rgba(248, 169, 116, .32) 0%, transparent 70%);
+  /* Neutrals */
+  --black: #0B0B0C;
   --ink: #171717;
-  --ink-2: #3B3D42;
-  --muted: #6B6C70;
-  /* Surfaces and lines */
+  --anthracite: #2B2C30;
+  --ink-2: #3F4045;
+  --muted: #6B6B6E;
   --surface: #FFFFFF;
-  --surface-2: #F5F5F6;
-  --surface-3: #ECEDF0;
-  --line: #E6E7EB;
-  --control-border: #8C8D91;
-  --focus-ring: #2471B5;
+  --surface-2: #F6F5F3;
+  --surface-3: #EEEDEA;
+  --line: #E7E6E3;
+  --control-border: #8E8E93;
+  --focus-ring: #B4531A;
   /* Status */
   --ok: #2A7348;
-  --ok-tint: #E7F3EC;
+  --ok-tint: #E8F3EC;
   --warn: #7A5A12;
   --warn-tint: #FBF3DE;
-  --err: #C2412D;
-  --err-tint: #FBEAE6;
+  --err: #B42318;
+  --err-tint: #FCEAE8;
   /* Type */
   --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --text-display: 600 32px/40px var(--font);
+  --text-display: 600 34px/40px var(--font);
   --text-title: 600 24px/32px var(--font);
-  --text-heading: 600 18px/26px var(--font);
+  --text-heading: 600 17px/24px var(--font);
   --text-body: 400 15px/22px var(--font);
   --text-label: 500 13px/18px var(--font);
   --text-caption: 400 12px/16px var(--font);
@@ -50,21 +56,21 @@
   --space-8: 32px;
   --space-10: 40px;
   /* Radius */
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
   --radius-pill: 999px;
   /* Elevation */
-  --shadow-1: 0 1px 2px rgba(23,23,23,.06), 0 1px 3px rgba(23,23,23,.04);
-  --shadow-2: 0 4px 12px rgba(23,23,23,.08), 0 2px 4px rgba(23,23,23,.04);
-  --shadow-3: 0 16px 40px rgba(23,23,23,.16);
+  --shadow-1: 0 1px 2px rgba(23, 23, 23, .04), 0 2px 8px rgba(23, 23, 23, .04);
+  --shadow-2: 0 8px 24px rgba(23, 23, 23, .08), 0 2px 6px rgba(23, 23, 23, .04);
+  --shadow-3: 0 24px 60px rgba(23, 23, 23, .18);
   /* Motion */
   --ease: cubic-bezier(.2, 0, 0, 1);
-  --dur-fast: 120ms;
-  --dur: 220ms;
-  --dur-slow: 480ms;
+  --dur-fast: 140ms;
+  --dur: 240ms;
+  --dur-slow: 520ms;
   /* Layout */
-  --topbar-h: 56px;
-  --panel-w: 360px;
+  --topbar-h: 60px;
+  --panel-w: 372px;
   --content-max: 1120px;
 }

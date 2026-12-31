@@ -11,7 +11,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const I = (n, s = 18, w = 1.8) => window.icon(n, s, w);
-const VERSION = '0.2';
+const VERSION = '0.3';
 let TOKENS = null;
 
 /* ---------- Helpers ---------- */
@@ -43,23 +43,22 @@ const PAGES = [];
 const page = (o) => PAGES.push(o);
 
 page({ id: '', group: 'Get started', title: 'Introduction', keywords: 'home overview about addo forms principles',
-  render: () => `<section class="dsx-hero"><div><p class="dsx-kicker" style="color:var(--brand-orange-light)">Version ${VERSION} · interview concept</p><h1>Addo Forms Design System</h1>
-    <p>One source for how Addo Forms looks, reads and behaves, for design, marketing and engineering. It starts from today’s product and moves it towards one identity: <b style="color:#fff">clear, fair and local</b>.</p>
-    <div style="display:flex;gap:8px;margin-top:20px"><a class="btn primary" href="../">Open the prototype</a><a class="btn secondary" href="#/foundations/colour">See the foundations</a></div></div>
-    <div class="dsx-hero-art"><div style="background:var(--brand-gradient)"></div><div style="background:var(--action)"></div><div style="background:var(--surface)"></div><div style="background:var(--assist-tint)"></div><div style="background:var(--brand-orange-light)"></div><div style="background:#2B2D31"></div></div></section>
+  render: () => `<section class="dsx-hero"><div><p class="dsx-kicker">Version ${VERSION} · interview concept</p><h1>Addo Forms Design System</h1>
+    <p>One source for how Addo Forms looks, reads and behaves, for design, marketing and engineering. Addo orange is the one accent, as warm glass; everything else is black, anthracite and white. <b>Clear, fair and local.</b></p>
+    <div style="display:flex;gap:10px;margin-top:28px"><a class="btn primary lg" href="../">Open the prototype</a><a class="btn lg" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.2)" href="#/foundations/glass">See the glass</a></div></div>
+    <div class="dsx-hero-art"><img src="../assets/brand/addo-mark.svg" alt=""><span class="dsx-chip a">${I('check', 15)}Signed with MitID</span><span class="dsx-chip b">${I('spark', 15)}Built from your PDF</span><span class="dsx-chip c">${I('inbox', 15)}Sent to e-Boks</span></div></section>
+    <div class="dsx-stats">
+      <a class="dsx-stat" href="#/foundations/brand"><b>9</b><small>Foundations</small></a>
+      <a class="dsx-stat" href="#/components/button"><b>${PAGES.filter((p) => p.group === 'Components').length}</b><small>Components, live</small></a>
+      <a class="dsx-stat" href="#/patterns/pdf-to-form"><b>${PAGES.filter((p) => p.group === 'Patterns').length}</b><small>Patterns</small></a>
+      <a class="dsx-stat" href="#/resources/tokens"><b>${TOKENS ? Object.values(TOKENS.groups).reduce((n, g) => n + Object.keys(g).length, 0) : 63}</b><small>Tokens in one file</small></a>
+    </div>
     <h2>Four principles</h2>
     <div class="dsx-grid two">
       <div class="dsx-principle"><i>01</i><b>Clear</b><span>Every screen says what happens next. Status is written in words, never shown by colour alone.</span></div>
       <div class="dsx-principle"><i>02</i><b>Fair</b><span>Prices, credits and consequences are visible before the customer commits, not found later.</span></div>
       <div class="dsx-principle"><i>03</i><b>Local</b><span>MitID, BankID and e-Boks are part of the flow, not add-ons. Danish first, English always there.</span></div>
       <div class="dsx-principle"><i>04</i><b>AI suggests, people decide</b><span>Anything the AI drafts is marked and waits until a person checks it. Nothing goes live by itself.</span></div>
-    </div>
-    <h2>What is in it</h2>
-    <div class="dsx-grid">
-      <a class="dsx-tile" href="#/foundations/brand"><span class="dsx-n">8</span><b>Foundations</b><span>Brand, colour, type, space, shape, motion, icons, voice</span></a>
-      <a class="dsx-tile" href="#/components/button"><span class="dsx-n">${PAGES.filter((p) => p.group === 'Components').length}</span><b>Components</b><span>Live, with code and accessibility notes</span></a>
-      <a class="dsx-tile" href="#/patterns/pdf-to-form"><span class="dsx-n">${PAGES.filter((p) => p.group === 'Patterns').length}</span><b>Patterns</b><span>How the pieces solve Addo’s real problems</span></a>
-      <a class="dsx-tile" href="#/resources/tokens"><span class="dsx-n">${TOKENS ? Object.values(TOKENS.groups).reduce((n, g) => n + Object.keys(g).length, 0) : 55}</span><b>Tokens</b><span>tokens.json and tokens.css, for every team</span></a>
     </div>
     <h2>Where the values come from</h2>
     <p>Each token says where it comes from, so nobody mistakes a proposal for Addo’s current brand.</p>
@@ -72,7 +71,7 @@ page({ id: '', group: 'Get started', title: 'Introduction', keywords: 'home over
 page({ id: 'get-started/using', group: 'Get started', title: 'Using the system', keywords: 'install setup css link classes',
   render: () => `<p class="dsx-kicker">Get started</p><h1>Using the system</h1><p class="dsx-lead">Two stylesheets and one icon file. No build step, no framework: the same files run the prototype and this site.</p>
     <h2>Add it to a page</h2>
-    <pre class="dsx-ex" style="padding:16px;background:#14161A;color:#E8E9EC;font:13px/1.6 var(--font-mono);border:0">&lt;link rel="stylesheet" href="https://leonardobressan-99.github.io/addo-forms/tokens.css"&gt;
+    <pre class="dsx-pre">&lt;link rel="stylesheet" href="https://leonardobressan-99.github.io/addo-forms/tokens.css"&gt;
 &lt;link rel="stylesheet" href="https://leonardobressan-99.github.io/addo-forms/styles.css"&gt;
 &lt;script src="https://leonardobressan-99.github.io/addo-forms/icons.js"&gt;&lt;/script&gt;</pre>
     <h2>By team</h2>
@@ -81,7 +80,7 @@ page({ id: 'get-started/using', group: 'Get started', title: 'Using the system',
       ['Marketing', 'Logo files, the brand gradient, voice and content rules.', '<a href="#/foundations/brand">Brand</a>, <a href="#/foundations/content">Voice</a>'],
       ['Engineering', '<code>tokens.css</code> variables and component classes. <code>AGENTS.md</code> for Claude Code.', '<a href="#/get-started/developers">For developers</a>']])}
     <h2>Rules that apply everywhere</h2>
-    ${list(['Use tokens, never literal values. If a value is missing, add a token to <code>tokens.json</code> and rebuild.', 'One primary button per screen.', 'Every status has a word as well as a colour.', 'Orange means brand or help, never an error and never text on white.', 'Sentence case. Buttons say what they do.'])}` });
+    ${list(['Use tokens, never literal values. If a value is missing, add a token to <code>tokens.json</code> and rebuild.', 'One primary button per screen: the orange glass one.', 'Every status has a word as well as a colour.', 'Orange is the one accent. On white it is a fill; orange text uses <code>--accent-text</code>.', 'Sentence case. Buttons say what they do.'])}` });
 
 page({ id: 'get-started/developers', group: 'Get started', title: 'For developers', keywords: 'developer tokens json css build agents claude code workflow staging',
   render: () => `<p class="dsx-kicker">Get started</p><h1>For developers</h1><p class="dsx-lead">The tokens are one file, read by design and code. <code>AGENTS.md</code> turns the same rules into instructions that Claude Code follows when it writes front end.</p>
@@ -96,7 +95,7 @@ page({ id: 'get-started/developers', group: 'Get started', title: 'For developer
     <div class="dsx-flow"><span class="step">Figma variables</span>${I('arrowRight', 16)}<span class="step">tokens.json</span>${I('arrowRight', 16)}<span class="step ai">Claude Code + AGENTS.md</span>${I('arrowRight', 16)}<span class="step ai">Agent review</span>${I('arrowRight', 16)}<span class="step">Staging</span>${I('arrowRight', 16)}<span class="step">Production, 15% first</span></div>
     <p>Engineers own <code>AGENTS.md</code>: they add their stack, naming and testing rules, so generated code fits their codebase. Design owns the tokens. A change to either is a pull request.</p>
     <h2>Run locally</h2>
-    <pre class="dsx-ex" style="padding:16px;background:#14161A;color:#E8E9EC;font:13px/1.6 var(--font-mono);border:0">python3 tools/build-tokens.py     # after editing tokens.json
+    <pre class="dsx-pre">python3 tools/build-tokens.py     # after editing tokens.json
 python3 -m http.server 8765        # then open /  and  /design-system/</pre>` });
 
 /* ---------- Foundations ---------- */
@@ -114,52 +113,65 @@ page({ id: 'foundations/brand', group: 'Foundations', title: 'Brand & logo', key
   render: () => `<p class="dsx-kicker">Foundations</p><h1>Brand & logo</h1><p class="dsx-lead">The mark is Addo’s: three rounded strokes in an orange gradient. The product keeps it, and names itself next to it: <b>Addo</b> Forms.</p>
     <div class="dsx-grid">${LOGOS.map(([f, n, u, bg, m]) => `<div><div class="dsx-logo-tile ${m ? 'mark' : ''}" style="background:${bg}"><img src="../assets/brand/${f}" alt="${n}"></div><div class="dsx-dl"><span><b style="color:var(--ink)">${n}</b><br>${u}</span><a class="btn sm ghost" href="../assets/brand/${f}" download>${I('download', 14)}SVG</a></div></div>`).join('')}</div>
     <h2>Product lockup</h2>
-    <p>Inside the product the mark sits on a white tile in the blue top bar, followed by “Addo” and the product name in a lighter weight. The official logotype stays for marketing and documents.</p>
+    <p>Inside the product the mark sits in the white glass top bar, followed by “Addo” and the product name in grey. The official logotype stays for marketing and documents.</p>
     ${ex(`<div class="topbar" style="width:100%;border-radius:8px;position:static"><a class="brand" href="#"><span class="mark-tile"><img src="../assets/brand/addo-mark.svg" alt=""></span><span>Addo <small>Forms</small></span></a></div>`, { label: 'Lockup in the top bar' })}
     <h2>Rules</h2>
-    ${list(['Clear space around the mark: at least half its height.', 'Smallest size: 16 px for the mark, 96 px wide for the logo.', 'Never recolour the mark, rotate it, or put it on the action blue without its white tile.', 'The gradient is for brand moments only: the mark, the AI reading state, the success screen. Not for buttons.'])}
-    ${dd('<span class="mark-tile" style="width:56px;height:56px;background:var(--action)"><img src="../assets/brand/addo-mark.svg" alt="" style="width:36px;height:36px"></span>', 'Put the mark on a white tile on blue.', '<img src="../assets/brand/addo-mark.svg" alt="" style="width:56px;height:56px;filter:hue-rotate(160deg)"><img src="../assets/brand/addo-mark.svg" alt="" style="width:56px;height:56px;transform:rotate(45deg)">', 'Recolour or rotate it.')}` });
+    ${list(['Clear space around the mark: at least half its height.', 'Smallest size: 16 px for the mark, 96 px wide for the logo.', 'Never recolour or rotate the mark. On photos or strong colour, use a mark tile.', 'Glow and glass come from the mark’s own gradient; never add other hues.'])}
+    ${dd('<img src="../assets/brand/addo-mark.svg" alt="" style="width:56px;height:56px"><span style="width:72px;height:72px;border-radius:20px;background:var(--black);display:grid;place-items:center"><img src="../assets/brand/addo-mark.svg" alt="" style="width:40px;height:40px"></span>', 'Use the mark as it is, on white or black.', '<img src="../assets/brand/addo-mark.svg" alt="" style="width:56px;height:56px;filter:hue-rotate(160deg)"><img src="../assets/brand/addo-mark.svg" alt="" style="width:56px;height:56px;transform:rotate(45deg)">', 'Recolour or rotate it.')}` });
 
 page({ id: 'foundations/colour', group: 'Foundations', title: 'Colour', keywords: 'color colour palette swatch contrast blue orange status wcag',
   render: () => {
     if (!TOKENS) return '<p>Loading tokens…</p>';
-    const hexes = Object.entries(TOKENS.groups).filter(([g]) => !['Type', 'Spacing', 'Radius', 'Elevation', 'Motion', 'Layout'].includes(g));
+    const hexes = Object.entries(TOKENS.groups).filter(([g]) => !['Glass', 'Type', 'Spacing', 'Radius', 'Elevation', 'Motion', 'Layout'].includes(g));
     const sw = hexes.map(([g, toks]) => `<h3>${g}</h3><div class="dsx-grid">${Object.entries(toks).map(([n, t]) => `<button class="dsx-sw" data-ds="copy" data-v="var(${n})" title="Copy var(${n})"><div class="dsx-sw-chip" style="background:${t.value}"><span>${t.value.startsWith('#') ? t.value : 'gradient'}</span></div><div class="dsx-sw-meta"><b>${n}</b><span class="dsx-src ${t.source}">${t.source}</span><small>${esc(t.usage)}</small></div></button>`).join('')}</div>`).join('');
     const g = TOKENS.groups;
-    const pairs = [['--ink', '--surface'], ['--ink', '--surface-2'], ['--muted', '--surface'], ['--muted', '--surface-2'], ['--action', '--surface'], ['--action-ink', '--action'], ['--action-hover', '--action-tint'], ['--assist-ink', '--assist-tint'], ['--ok', '--ok-tint'], ['--warn', '--warn-tint'], ['--err', '--err-tint'], ['--control-border', '--surface'], ['--assist', '--surface'], ['--brand-orange', '--surface']];
+    const pairs = [['--ink', '--surface'], ['--ink', '--surface-2'], ['--muted', '--surface'], ['--muted', '--surface-2'], ['--accent-on', '--accent'], ['--accent-on', '--accent-strong'], ['--accent-text', '--surface'], ['--accent-text', '--accent-tint'], ['--surface', '--anthracite'], ['--ok', '--ok-tint'], ['--warn', '--warn-tint'], ['--err', '--err-tint'], ['--control-border', '--surface'], ['--focus-ring', '--surface'], ['--accent', '--surface']];
     const val = (n) => Object.values(g).map((x) => x[n]).find(Boolean).value;
-    const rows = pairs.map(([f, b]) => { const r = ratio(val(f), val(b)); const need = ['--control-border', '--assist', '--brand-orange'].includes(f) ? 3 : 4.5; return [`<span style="display:inline-flex;gap:8px;align-items:center"><span style="width:28px;height:20px;border-radius:4px;background:${val(b)};color:${val(f)};display:grid;place-items:center;font:700 11px var(--font);border:1px solid var(--line)">Aa</span><code>${f}</code> on <code>${b}</code></span>`, r.toFixed(2) + ':1', need === 3 ? 'Non-text, 3:1' : 'Text, 4.5:1', r >= need ? '<span class="dsx-pass">Pass</span>' : '<span class="dsx-fail">Not for text</span>']; });
-    return `<p class="dsx-kicker">Foundations</p><h1>Colour</h1><p class="dsx-lead">Blue does things, orange is Addo and help, ink and greys carry the content. Click a swatch to copy its variable.</p>${sw}
+    const rows = pairs.map(([f, b]) => { const r = ratio(val(f), val(b)); const need = ['--control-border', '--focus-ring', '--accent'].includes(f) ? 3 : 4.5; return [`<span style="display:inline-flex;gap:8px;align-items:center"><span style="width:28px;height:20px;border-radius:4px;background:${val(b)};color:${val(f)};display:grid;place-items:center;font:700 11px var(--font);border:1px solid var(--line)">Aa</span><code>${f}</code> on <code>${b}</code></span>`, r.toFixed(2) + ':1', need === 3 ? 'Non-text, 3:1' : 'Text, 4.5:1', r >= need ? '<span class="dsx-pass">Pass</span>' : '<span class="dsx-fail">Not for text</span>']; });
+    return `<p class="dsx-kicker">Foundations</p><h1>Colour</h1><p class="dsx-lead">One accent and a quiet base. <b>Addo orange</b> marks what matters; black, anthracite, warm greys and white carry everything else. Click a swatch to copy its variable.</p>${sw}
       <h2>Contrast, checked live</h2><p>Ratios are computed from <code>tokens.json</code> when this page loads, against WCAG 2.2 AA.</p>${table(['Pair', 'Ratio', 'Needs', 'Result'], rows)}
-      <h2>How to use it</h2>${list(['<b>Action blue</b> is the only colour for primary actions and links: one primary button per screen.', '<b>Orange</b> marks the brand, help and AI drafts. It is a fill: on white it is under 3:1, so it never carries text.', '<b>Status colours</b> always come with a word: “Signed”, not a green dot alone.'])}
+      <h2>How to use it</h2>${list(['<b>Orange</b> is the only accent: the primary action, the selection, progress, AI drafts. As a fill it carries dark text (<code>--accent-on</code>, 7:1).', '<b>Orange as text</b> is always <code>--accent-text</code>: plain orange on white is 2.5:1.', '<b>Ink</b> selects neutral controls: checked boxes, the active nav item, tabs.', '<b>Status colours</b> always come with a word: “Signed”, not a green dot alone. Error red is kept clearly apart from orange.'])}
       ${dd('<span class="tag ok dot">Signed</span><span class="tag warn dot">Waiting for co-tenant</span>', 'Pair colour with a word.', '<span style="width:12px;height:12px;border-radius:50%;background:var(--ok)"></span><span style="width:12px;height:12px;border-radius:50%;background:var(--warn)"></span>', 'Show status by colour alone.')}`;
   } });
 
+page({ id: 'foundations/glass', group: 'Foundations', title: 'Glass & gradients', keywords: 'glass gradient blur frosted aura glow orange',
+  render: () => `<p class="dsx-kicker">Foundations</p><h1>Glass & gradients</h1><p class="dsx-lead">Glass gives Addo its warmth: the orange of the mark, frosted, with light on its edge. It is used for a few surfaces that matter, never for whole pages.</p>
+    <div class="dsx-glass"><span class="dsx-orb a"></span><span class="dsx-orb b"></span><span class="dsx-orb c"></span><div class="glass-accent"><b>--glass-accent</b><small>Primary buttons, key highlights</small></div><div class="glass-soft"><b>--glass-accent-soft</b><small>AI drafts, help, selected</small></div><div class="glass"><b>--glass-white</b><small>Top bar, secondary, panels</small></div><div class="glass-dark"><b>--glass-dark</b><small>Toasts, overlays</small></div></div>
+    <p class="t-caption muted" style="margin-bottom:32px">Each surface: a gradient fill, <code>backdrop-filter: var(--glass-blur)</code>, a 1 px light edge (<code>--glass-border</code>) and an inner highlight (<code>--glass-highlight</code>).</p>
+    <h2>Gradients</h2>
+    <div class="dsx-grid">${['--accent-gradient', '--glass-accent', '--glass-accent-hover', '--glass-accent-soft'].map((n) => `<button class="dsx-sw" data-ds="copy" data-v="var(${n})"><div class="dsx-sw-chip" style="background:var(${n})"></div><div class="dsx-sw-meta"><b>${n}</b><small>${esc(TOKENS ? TOKENS.groups.Accent[n]?.usage || TOKENS.groups.Glass[n]?.usage : '')}</small></div></button>`).join('')}</div>
+    <h2>Glass buttons</h2>
+    ${ex(`<button class="btn primary lg">${I('play', 16)}Publish form</button><button class="btn primary">Continue to publish${I('arrowRight', 16)}</button><button class="btn secondary">Preview as tenant</button><button class="help-btn">${I('help', 16)}Help</button>`, { label: 'Over the aura', style: 'justify-content:center;padding:56px' }).replace('dsx-ex-stage ', 'dsx-ex-stage warm ')}
+    <h2>Aura</h2>
+    <p>Warm light behind glass, made of three soft radial gradients (<code>--aura</code>). Used on the empty state, the AI reading and the success screen.</p>
+    ${ex(`<div class="card aura" style="width:100%"><div class="empty" style="padding:40px"><div class="empty-art"><img src="../assets/brand/addo-mark.svg" alt="" width="40" height="40"></div><h2 class="t-title">Your form is live</h2></div></div>`, { label: '.aura' })}
+    <h2>Rules</h2>${list(['One orange glass element per view: the primary action. Soft glass can repeat.', 'Text on glass is always ink (<code>--accent-on</code>), never white on orange.', 'No glass on long text or tables: it is for actions and moments.', 'Glass needs something behind it. On flat white, use the solid version.', 'With <code>prefers-reduced-transparency</code> or low-power devices, glass falls back to its solid colour.'])}` });
+
 page({ id: 'foundations/typography', group: 'Foundations', title: 'Typography', keywords: 'type font inter scale heading body label caption',
   render: () => `<p class="dsx-kicker">Foundations</p><h1>Typography</h1><p class="dsx-lead">One family, six styles. Inter stands in until Addo’s own typeface is confirmed; swapping it is one token, <code>--font</code>.</p>
-    ${[['display', 'Ready to get started?', '600 · 32/40'], ['title', 'Move-in form', '600 · 24/32'], ['heading', 'Check what we built', '600 · 18/26'], ['body', 'Upload the form you use today and we set up the questions.', '400 · 15/22'], ['label', 'Move-in date', '500 · 13/18'], ['caption', 'You have 14 days from moving in to report defects.', '400 · 12/16']].map(([n, t, m]) => `<div class="dsx-type-row"><code>--text-${n}</code><span class="t-${n}">${t}</span><small>${m} · ${{ display: 'Empty and success screens', title: 'Page titles', heading: 'Sections, cards', body: 'Content, fields', label: 'Labels, buttons', caption: 'Hints, meta' }[n]}</small></div>`).join('')}
+    <div class="dsx-type">${[['display', 'Ready to get started?', '600 · 32/40'], ['title', 'Move-in form', '600 · 24/32'], ['heading', 'Check what we built', '600 · 18/26'], ['body', 'Upload the form you use today and we set up the questions.', '400 · 15/22'], ['label', 'Move-in date', '500 · 13/18'], ['caption', 'You have 14 days from moving in to report defects.', '400 · 12/16']].map(([n, t, m]) => `<div class="dsx-type-row"><code>--text-${n}</code><span class="t-${n}">${t}</span><small>${m} · ${{ display: 'Empty and success screens', title: 'Page titles', heading: 'Sections, cards', body: 'Content, fields', label: 'Labels, buttons', caption: 'Hints, meta' }[n]}</small></div>`).join('')}</div>
     <h2>Rules</h2>${list(['Sentence case everywhere, including buttons and titles.', 'Body text at 15 px; never below 12 px.', 'Numbers in tables and timers use tabular figures.', 'Line length of body text: 45 to 75 characters.'])}` });
 
 page({ id: 'foundations/spacing', group: 'Foundations', title: 'Spacing & layout', keywords: 'space grid padding margin gap layout 4px',
   render: () => `<p class="dsx-kicker">Foundations</p><h1>Spacing & layout</h1><p class="dsx-lead">A 4 px base. Fields sit 16 px apart, sections 24 px, page gutters 32 px.</p>
-    ${[1, 2, 3, 4, 6, 8, 10].map((n) => `<div class="dsx-space-row"><code>--space-${n}</code><i style="width:var(--space-${n})"></i><span class="muted">${n * 4} px</span></div>`).join('')}
-    <h2>Layout</h2>${table(['Token', 'Value', 'Use'], [['<code>--topbar-h</code>', '56 px', 'The blue top bar, as today'], ['<code>--panel-w</code>', '360 px', 'Review and settings panel beside the form'], ['<code>--content-max</code>', '1120 px', 'Maximum width of a page']])}` });
+    <div class="dsx-space">${[1, 2, 3, 4, 6, 8, 10].map((n) => `<div class="dsx-space-row"><code>--space-${n}</code><i style="width:calc(var(--space-${n}) * 3)"></i><span class="muted">${n * 4} px</span></div>`).join('')}</div>
+    <h2>Layout</h2>${table(['Token', 'Value', 'Use'], [['<code>--topbar-h</code>', '60 px', 'The white glass top bar'], ['<code>--panel-w</code>', '372 px', 'Review and settings panel beside the form'], ['<code>--content-max</code>', '1120 px', 'Maximum width of a page']])}` });
 
 page({ id: 'foundations/shape', group: 'Foundations', title: 'Radius & elevation', keywords: 'radius corner shadow elevation',
-  render: () => `<p class="dsx-kicker">Foundations</p><h1>Radius & elevation</h1><p class="dsx-lead">Today’s small corners stay on controls; cards get a little more. Depth comes from soft shadows, not borders.</p>
+  render: () => `<p class="dsx-kicker">Foundations</p><h1>Radius & elevation</h1><p class="dsx-lead">Soft and round: pill buttons and tags, 10 px fields, 16 px cards, 24 px large surfaces. Depth comes from soft shadows, not borders.</p>
     ${ex(['sm', 'md', 'lg', 'pill'].map((r) => `<div class="dsx-shape"><div style="border-radius:var(--radius-${r});box-shadow:var(--shadow-1)"></div><code>--radius-${r}</code></div>`).join(''), { label: 'Radius' })}
     ${ex([1, 2, 3].map((r) => `<div class="dsx-shape"><div style="border-radius:var(--radius-md);box-shadow:var(--shadow-${r})"></div><code>--shadow-${r}</code></div>`).join(''), { label: 'Elevation: cards, menus, dialogs' })}` });
 
 page({ id: 'foundations/motion', group: 'Foundations', title: 'Motion', keywords: 'animation ease transition duration reduced motion',
   render: () => `<p class="dsx-kicker">Foundations</p><h1>Motion</h1><p class="dsx-lead">Motion explains change: a field arriving, a step completing, the AI reading. It never decorates.</p>
-    ${table(['Token', 'Value', 'Use'], [['<code>--dur-fast</code>', '120 ms', 'Hover, press, switches'], ['<code>--dur</code>', '220 ms', 'Panels, steps, questions appearing'], ['<code>--dur-slow</code>', '480 ms', 'The AI reading a document'], ['<code>--ease</code>', 'cubic-bezier(.2, 0, 0, 1)', 'Everything that enters or moves']])}
+    ${table(['Token', 'Value', 'Use'], [['<code>--dur-fast</code>', '140 ms', 'Hover, press, switches'], ['<code>--dur</code>', '240 ms', 'Panels, steps, questions appearing'], ['<code>--dur-slow</code>', '520 ms', 'The AI reading a document'], ['<code>--ease</code>', 'cubic-bezier(.2, 0, 0, 1)', 'Everything that enters or moves']])}
     ${ex(`<div class="q enter" style="width:320px;background:var(--surface);margin:0"><span class="field-label">Move-in date</span><input class="input" placeholder="dd/mm/yyyy"></div><button class="btn secondary sm" data-ds="replay">${I('refresh', 14)}Replay</button>`, { label: 'A question enters' })}
     <p>With <code>prefers-reduced-motion</code>, every animation is reduced to 1 ms.</p>` });
 
 page({ id: 'foundations/icons', group: 'Foundations', title: 'Iconography', keywords: 'icon svg glyph stroke',
-  render: () => `<p class="dsx-kicker">Foundations</p><h1>Iconography</h1><p class="dsx-lead">Outline icons on a 24 px grid with a 1.8 px stroke and round ends. Click one to copy its call.</p>
+  render: () => `<p class="dsx-kicker">Foundations</p><h1>Iconography</h1><p class="dsx-lead">Outline icons on a 24 px grid, 1.8 px stroke, round ends. Click one to copy its call.</p>
     <div class="dsx-icons">${Object.keys(window.ICONS).map((n) => `<button data-ds="copy" data-v="icon('${n}')">${I(n, 22)}${n}</button>`).join('')}</div>
-    <h2>Rules</h2>${list(['18 px in buttons and fields, 16 px in small buttons and tags, 22 px on their own.', 'Muted by default, action blue when active.', 'An icon without a label needs an <code>aria-label</code> on its button.'])}` });
+    <h2>Rules</h2>${list(['18 px in buttons and fields, 16 px in small buttons and tags, 22 px on their own.', 'Muted by default, ink when active, dark on orange glass.', 'An icon without a label needs an <code>aria-label</code> on its button.'])}` });
 
 page({ id: 'foundations/content', group: 'Foundations', title: 'Voice & content', keywords: 'writing copy tone language words danish english',
   render: () => `<p class="dsx-kicker">Foundations</p><h1>Voice & content</h1><p class="dsx-lead">Plain words, short sentences, the customer’s language. People reviewing Addo praise simplicity; the words are where it starts.</p>
@@ -171,17 +183,17 @@ page({ id: 'foundations/content', group: 'Foundations', title: 'Voice & content'
 const comp = (o) => page({ ...o, group: 'Components' });
 
 comp({ id: 'components/button', title: 'Button', keywords: 'button cta primary secondary ghost danger action',
-  render: () => `<p class="dsx-kicker">Components</p><h1>Button</h1><p class="dsx-lead">One primary per screen, for the next step. Everything else is secondary or ghost.</p>
-    ${ex(`<button class="btn primary">Publish form</button><button class="btn secondary">Preview as tenant</button><button class="btn ghost">Mark all as checked</button><button class="btn danger">Delete form</button>`, { label: 'Variants' })}
+  render: () => `<p class="dsx-kicker">Components</p><h1>Button</h1><p class="dsx-lead">Pill-shaped. The primary is orange glass, one per screen, for the next step. Everything else is secondary, dark or ghost.</p>
+    ${ex(`<button class="btn primary">Publish form</button><button class="btn secondary">Preview as tenant</button><button class="btn dark">Use a template</button><button class="btn ghost">Mark all as checked</button><button class="btn danger">Delete form</button>`, { label: 'Variants: primary, secondary, dark, ghost, danger' }).replace('dsx-ex-stage ', 'dsx-ex-stage warm ')}
     ${ex(`<button class="btn primary sm">Small</button><button class="btn primary">Default</button><button class="btn primary lg">Large</button><button class="btn primary">${I('upload', 16)}With icon</button><button class="btn primary" disabled>Disabled</button>`, { label: 'Sizes and states' })}
     <h2>Configurator</h2>
     <div class="dsx-config"><div class="dsx-ex-stage" id="cfg-stage"></div><form id="cfg-btn">
-      <div class="field"><label>Variant</label><select class="select" name="v"><option>primary</option><option>secondary</option><option>ghost</option><option>danger</option></select></div>
+      <div class="field"><label>Variant</label><select class="select" name="v"><option>primary</option><option>secondary</option><option>dark</option><option>ghost</option><option>danger</option></select></div>
       <div class="field"><label>Size</label><select class="select" name="s"><option value="sm">small</option><option value="" selected>default</option><option value="lg">large</option></select></div>
       <div class="field"><label>Label</label><input class="input" name="l" value="Continue to publish"></div>
       <div class="field"><label>Icon</label><select class="select" name="i"><option value="">none</option><option>arrowRight</option><option>upload</option><option>check</option><option>play</option></select></div>
     </form></div>
-    <h2>Accessibility</h2>${list(['Contrast: white on action blue 5.1:1; the secondary border is 3.3:1.', 'Visible focus ring: 2 px action blue, 2 px offset.', 'Minimum target 32 × 32 px; default 40 px tall.', 'Disabled buttons explain why nearby (“Check every section to continue”).'])}` });
+    <h2>Accessibility</h2>${list(['Contrast: ink on orange glass 5.3:1 at its deepest point, 7:1 on Addo orange.', 'Visible focus ring: 2 px deep orange (5:1), 2 px offset.', 'Minimum target 32 × 32 px; default 40 px tall.', 'Disabled buttons explain why nearby (“Check every section to continue”).'])}` });
 
 comp({ id: 'components/field', title: 'Text field & select', keywords: 'input select textarea form field label hint error required',
   render: () => `<p class="dsx-kicker">Components</p><h1>Text field & select</h1><p class="dsx-lead">A label above, the field, then a hint or an error. The same field serves the builder and the tenant.</p>
@@ -189,7 +201,7 @@ comp({ id: 'components/field', title: 'Text field & select', keywords: 'input se
       <div class="field invalid" style="width:320px"><label for="e2">Move-in date</label><input id="e2" class="input" value="31/02/2027"><span class="error">${I('alert', 14)}This date does not exist. Check the day.</span></div>`, { label: 'Default, hint, error', style: 'align-items:flex-start' })}
     ${ex(`<div class="field" style="width:320px"><label for="e3">Address</label><select id="e3" class="select"><option>Havnegade 14, 3. tv, 2100 København Ø</option><option>Krøyers Plads 2, 1. th</option></select></div><div class="field" style="width:320px"><label for="e4">Defects you found</label><textarea id="e4" class="textarea" placeholder="Kitchen: …"></textarea></div>`, { label: 'Select and textarea', style: 'align-items:flex-start' })}
     <h2>Usage</h2>${list(['Mark required fields with a red asterisk and say “Required” to screen readers.', 'Errors say what is wrong and how to fix it.', 'A field filled in from MitID shows the tag “From MitID” and stays editable.'])}
-    <h2>Accessibility</h2>${list(['Every field has a visible <code>&lt;label&gt;</code>.', 'Field borders are 3.3:1; focus adds a 1 px blue inner line.', 'Errors are linked with <code>aria-describedby</code>.'])}` });
+    <h2>Accessibility</h2>${list(['Every field has a visible <code>&lt;label&gt;</code>.', 'Hover borders are 3.3:1; focus turns the border orange with a soft orange ring.', 'Errors are linked with <code>aria-describedby</code>.'])}` });
 
 comp({ id: 'components/selection', title: 'Checkbox, radio & switch', keywords: 'checkbox radio switch toggle yes no selection',
   render: () => `<p class="dsx-kicker">Components</p><h1>Checkbox, radio & switch</h1><p class="dsx-lead">Radios for one answer, checkboxes for several, switches for settings that apply at once.</p>
@@ -198,8 +210,8 @@ comp({ id: 'components/selection', title: 'Checkbox, radio & switch', keywords: 
 
 comp({ id: 'components/tag', title: 'Tag', keywords: 'tag badge status pill label live signed ai draft',
   render: () => `<p class="dsx-kicker">Components</p><h1>Tag</h1><p class="dsx-lead">Short status, always in words. The AI tag marks anything that still needs a person.</p>
-    ${ex(`<span class="tag">Draft</span><span class="tag info">To send</span><span class="tag ok dot">Live</span><span class="tag ok">${I('check', 12)}Signed</span><span class="tag warn dot">Waiting for co-tenant</span><span class="tag err dot">Link expired</span><span class="tag ai">${I('spark', 12)}AI draft</span>`)}
-    ${table(['Tag', 'Means'], [['Neutral', 'Draft, meta (“From MitID”, “Photo”)'], ['Info', 'Waiting for an action from you'], ['OK', 'Live, signed, checked'], ['Warn', 'Needs attention soon'], ['Error', 'Something stopped'], ['AI', 'Drafted by AI, not checked yet']])}` });
+    ${ex(`<span class="tag">Draft</span><span class="tag info">To send</span><span class="tag dark">MitID</span><span class="tag ok dot">Live</span><span class="tag ok">${I('check', 12)}Signed</span><span class="tag warn dot">Waiting for co-tenant</span><span class="tag err dot">Link expired</span><span class="tag ai">${I('spark', 12)}AI draft</span>`)}
+    ${table(['Tag', 'Means'], [['Neutral', 'Draft, meta (“From MitID”, “Photo”)'], ['Accent', 'Waiting for an action from you'], ['OK', 'Live, signed, checked'], ['Warn', 'Needs attention soon'], ['Error', 'Something stopped'], ['AI', 'Drafted by AI, not checked yet']])}` });
 
 comp({ id: 'components/notice', title: 'Notice', keywords: 'notice alert banner callout info warning ai',
   render: () => `<p class="dsx-kicker">Components</p><h1>Notice</h1><p class="dsx-lead">A short message in the flow of the page. Bold the point, then one sentence.</p>
@@ -214,7 +226,7 @@ comp({ id: 'components/card', title: 'Card', keywords: 'card panel surface head 
     ${ex(`<div class="card" style="width:420px"><div class="card-head"><h3>How tenants sign</h3></div><div class="card-pad"><p class="muted">One MitID login for the whole form and its signatures.</p></div><div class="card-foot"><button class="btn secondary sm">Back</button><button class="btn primary sm">Publish form</button></div></div>`)}` });
 
 comp({ id: 'components/topbar', title: 'Top bar', keywords: 'topbar header navigation help avatar blue',
-  render: () => `<p class="dsx-kicker">Components</p><h1>Top bar</h1><p class="dsx-lead">Today’s blue bar stays: it is what customers recognise. Help moves to the right and turns orange, the one place it always lives.</p>
+  render: () => `<p class="dsx-kicker">Components</p><h1>Top bar</h1><p class="dsx-lead">White glass over the page, the mark on the left, the active section as a black pill. Help sits on the right in soft orange glass, the one place it always lives.</p>
     ${ex(`<header class="topbar" style="width:100%;position:static;border-radius:8px"><a class="brand" href="#"><span class="mark-tile"><img src="../assets/brand/addo-mark.svg" alt=""></span><span>Addo <small>Forms</small></span></a><nav><a href="#" aria-current="page">Forms</a><a href="#">Signings</a><a href="#">Templates</a></nav><div class="tb-right"><button class="help-btn">${I('help', 16)}Help</button><span class="avatar">MH</span></div></header>`, { style: 'padding:16px' })}` });
 
 comp({ id: 'components/upload', title: 'Upload zone', keywords: 'upload drop file pdf word dropzone',
@@ -264,7 +276,7 @@ comp({ id: 'components/empty', title: 'Empty state & start options', keywords: '
 
 comp({ id: 'components/price', title: 'Price summary', keywords: 'price credits cost billing fair',
   render: () => `<p class="dsx-kicker">Components</p><h1>Price summary</h1><p class="dsx-lead">Half of Addo’s negative reviews are about credits and price. The cost is shown at the moment of publishing, in one place.</p>
-    ${ex(`<div class="price" style="width:420px;background:var(--surface)"><div style="display:flex;gap:8px;align-items:center"><span style="color:var(--action)">${I('coin')}</span><b>What it costs</b></div><div class="p-line"><span>Each completed and signed form</span><b>1 credit</b></div><div class="p-line"><span>Credits left on your plan</span><b>48</b></div><div class="p-line"><span>Unused credits</span><b>Move to next year</b></div><span class="t-caption muted">You only pay when a tenant finishes and signs.</span></div>`)}` });
+    ${ex(`<div class="price" style="width:420px;background:var(--surface)"><div style="display:flex;gap:8px;align-items:center"><span class="p-ico">${I('coin', 16)}</span><b>What it costs</b></div><div class="p-line"><span>Each completed and signed form</span><b>1 credit</b></div><div class="p-line"><span>Credits left on your plan</span><b>48</b></div><div class="p-line"><span>Unused credits</span><b>Move to next year</b></div><span class="t-caption muted">You only pay when a tenant finishes and signs.</span></div>`)}` });
 
 comp({ id: 'components/phone', title: 'Signer preview', keywords: 'phone mobile signer tenant preview mitid',
   render: () => `<p class="dsx-kicker">Components</p><h1>Signer preview</h1><p class="dsx-lead">9 in 10 Danes are online by phone. The builder always shows the form as the signer will see it.</p>
@@ -307,7 +319,7 @@ page({ id: 'resources/tokens', group: 'Resources', title: 'Tokens', keywords: 't
     ${TOKENS ? Object.entries(TOKENS.groups).map(([g, t]) => `<h3>${g}</h3>${table(['Token', 'Value', 'Source', 'Usage'], Object.entries(t).map(([n, v]) => [`<code>${n}</code>`, `<code>${esc(v.value)}</code>`, `<span class="dsx-src ${v.source}">${v.source}</span>`, esc(v.usage)]))}`).join('') : '<p>Loading…</p>'}` });
 page({ id: 'resources/changelog', group: 'Resources', title: 'Changelog', keywords: 'changelog version history',
   render: () => `<p class="dsx-kicker">Resources</p><h1>Changelog</h1>
-    ${table(['Version', 'Date', 'Changes'], [['0.2', '31/12/2026', 'Published on GitHub. Addo’s logo files, brand orange and ink from the logo. 18 components, 6 patterns, 6 templates from the prototype. AGENTS.md for Claude Code.'], ['0.1', '30/12/2026', 'Foundations only: colours sampled from the brief, type, spacing, radius.']])}` });
+    ${table(['Version', 'Date', 'Changes'], [['0.3', '31/12/2026', 'New identity: Addo orange as the one accent, as glass and gradients. Blue removed. Black, anthracite, warm greys and white as the base. Pill buttons, rounder corners, a white glass top bar. New page: Glass & gradients.'], ['0.2', '31/12/2026', 'Published on GitHub. Addo’s logo files, brand orange and ink from the logo. 18 components, 6 patterns, 6 templates from the prototype. AGENTS.md for Claude Code.'], ['0.1', '30/12/2026', 'Foundations only: colours sampled from the brief, type, spacing, radius.']])}` });
 
 /* ---------- Router and chrome ---------- */
 function nav() {
@@ -327,7 +339,7 @@ function render() {
 }
 function buttonConfig() {
   const f = $('#cfg-btn'), st = $('#cfg-stage');
-  const draw = () => { const d = Object.fromEntries(new FormData(f)); const html = `<button class="btn ${d.v}${d.s ? ' ' + d.s : ''}">${d.i && d.i !== 'arrowRight' ? I(d.i, 16) : ''}${esc(d.l)}${d.i === 'arrowRight' ? I(d.i, 16) : ''}</button>`; st.innerHTML = html + `<code style="flex-basis:100%;text-align:center">${esc(`<button class="btn ${d.v}${d.s ? ' ' + d.s : ''}">${d.l}</button>`)}</code>`; };
+  const draw = () => { const d = Object.fromEntries(new FormData(f)); const html = `<button class="btn ${d.v}${d.s ? ' ' + d.s : ''}">${d.i && d.i !== 'arrowRight' ? I(d.i, 16) : ''}${esc(d.l)}${d.i === 'arrowRight' ? I(d.i, 16) : ''}</button>`; st.innerHTML = html + `<code style="text-align:center">${esc(`<button class="btn ${d.v}${d.s ? ' ' + d.s : ''}">${d.l}</button>`)}</code>`; };
   f.addEventListener('input', draw); draw();
 }
 function search(q) {

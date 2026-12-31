@@ -22,9 +22,9 @@ python3 -m http.server 8765         # open / and /design-system/ and check the c
 ## Hard rules
 
 1. **Tokens only.** Never write a literal colour, size, radius, shadow or duration in CSS or markup. If a value is missing, add it to `tokens.json` with `source` and `usage`, then run the build.
-2. **One primary button per screen**, for the next step. Everything else is `secondary` or `ghost`.
+2. **One primary button per screen** (`.btn.primary`, orange glass), for the next step. Everything else is `secondary` or `ghost`.
 3. **Status in words.** Every status colour comes with a word or a check ("Signed", "Live"). Never colour alone.
-4. **Orange is brand and help only.** `--brand-*` and `--assist` are fills. They are never text on white and never an error.
+4. **Orange is the one accent, used as glass.** No blue and no other hues: the base is `--black`, `--ink`, `--anthracite`, greys and white. Text on orange fills and glass is `--accent-on` (dark); orange as text is `--accent-text`. Only the primary action uses `--glass-accent`; soft glass (`--glass-accent-soft`) can repeat. Every glass surface has a solid fallback under `prefers-reduced-transparency`.
 5. **AI suggests, people decide.** Anything drafted by AI is marked (`.q.ai`, `.sugg`, `.tag.ai`) until a person checks it. Never publish or send without an explicit action from the person.
 6. **Accessibility is not optional.** Text passes WCAG 2.2 AA (4.5:1) on its surface; control borders and focus rings pass 3:1. Every field has a visible label; every icon-only button has an `aria-label`. Keyboard: Tab reaches everything, Esc closes dialogs.
 7. **Local by default.** MitID signing, prefill from MitID and e-Boks delivery are the defaults in any signing flow. Danish first, English always available.
