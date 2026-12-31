@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Addo Forms Design System</title>
+    <meta name="description" content="Interview concept: foundations, components, patterns and templates for Addo Forms. By Leonardo Bressan; not affiliated with Addo or Twoday." />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <!-- The product's own stylesheets: every example on this site is the real component -->
+    <link rel="stylesheet" href="../tokens.css" />
+    <link rel="stylesheet" href="../styles.css" />
+    <link rel="stylesheet" href="./ds.css" />
+  </head>
+  <body>
+    <a class="dsx-skip" href="#dsx-main">Skip to content</a>
+    <header class="dsx-top">
+      <button class="icon-btn dsx-menu" data-ds="menu" aria-label="Open navigation"></button>
+      <a class="dsx-logo" href="#/" aria-label="Addo Forms Design System home">
+        <img src="../assets/brand/addo-mark.svg" alt="" />
+        <span><b>Addo Forms</b> Design System</span>
+        <span class="tag">v0.2</span>
+      </a>
+      <div class="dsx-search">
+        <span class="icon-slot"></span>
+        <input id="dsx-q" type="search" placeholder="Search components, tokens, patterns" aria-label="Search the design system" autocomplete="off" />
+        <kbd>⌘K</kbd>
+        <div class="dsx-results" id="dsx-results" role="listbox" hidden></div>
+      </div>
+      <div class="dsx-top-actions">
+        <a class="btn sm ghost" href="https://github.com/leonardobressan-99/addo-forms" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn sm primary" href="../">Open the prototype</a>
+      </div>
+    </header>
+    <div class="dsx-scrim" data-ds="menu"></div>
+    <div class="dsx-body">
+      <nav class="dsx-nav" id="dsx-nav" aria-label="Design system"></nav>
+      <main class="dsx-main" id="dsx-main" tabindex="-1"></main>
+    </div>
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+    <script src="../icons.js"></script>
+    <script src="./ds.js"></script>
+  </body>
+</html>
