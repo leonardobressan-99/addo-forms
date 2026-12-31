@@ -34,8 +34,8 @@ kbd { font: 500 11px/1 var(--font-mono); padding: 4px 6px; border-radius: 6px; b
 .dsx-nav h4 { margin: 22px 12px 6px; font: var(--text-label); font-weight: 600; color: var(--muted); }
 .dsx-nav h4:first-child { margin-top: 4px; }
 .dsx-nav a { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: var(--radius-pill); color: var(--ink-2); text-decoration: none; font-size: 14px; font-weight: 500; transition: background var(--dur-fast) var(--ease); }
-.dsx-nav a:hover { background: var(--surface-3); color: var(--ink); }
-.dsx-nav a[aria-current="page"] { background: var(--ink); color: var(--surface); }
+.dsx-nav a:hover { background: rgba(23, 23, 23, .04); color: var(--ink); }
+.dsx-nav a[aria-current="page"] { background: rgba(23, 23, 23, .08); color: var(--ink); font-weight: 600; }
 .dsx-main { min-width: 0; padding-top: var(--space-6); outline: none; }
 .dsx-concept { margin-top: 64px; font: var(--text-caption); color: var(--muted); max-width: 640px; }
 
