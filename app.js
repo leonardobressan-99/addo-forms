@@ -80,6 +80,19 @@ const FEATURES = [
   { id: 'docgen', sec: 'sign', kind: 'Document', icon: 'file', title: 'Create the signed move-in report as a PDF', body: 'Built from the answers, with both signatures. Sent to e-Boks and to you.' },
   { id: 'pay', sec: 'sign', kind: 'Payment', icon: 'card', planned: true, title: 'Collect the deposit before signing', body: 'By card or MobilePay, on the same page as the signature.' }
 ];
+const SAMPLE_FORMS = () => [
+  { name: 'Move-in form', status: 'Live', signed: 23, waiting: 3, last: '10 min ago', top: true },
+  { name: 'Move-out form', status: 'Live', signed: 9, waiting: 1, last: 'Yesterday' },
+  { name: 'Parking permit', status: 'Live', signed: 14, waiting: 0, last: '3 days ago' },
+  { name: 'Key handover', status: 'Draft', signed: 0, waiting: 0, last: 'Last week' }
+];
+const SAMPLE_ACTIVITY = [
+  ['ok', 'Jonas Kjær Madsen signed', 'Move-in form', '10 min ago'],
+  ['warn', 'Waiting for Sofie Lund, co-tenant', 'Move-in form', '2 hours ago'],
+  ['ok', 'Ahmed Hassan signed', 'Parking permit', 'Yesterday'],
+  ['ok', 'Freja Holm signed', 'Move-out form', 'Yesterday'],
+  ['info', 'Lærke Nielsen opened it, not finished', 'Move-out form', '4 days ago']
+];
 const CHECK_TEXT = { valDate: 'From today or later', valMeters: 'A number, up to 6 digits' };
 
 const fresh = () => ({
@@ -88,11 +101,11 @@ const fresh = () => ({
   title: 'Move-in form', purpose: 'For new tenants: details, meter readings, the condition of the home and signatures.',
   settings: { oneLogin: true, eboks: true, email: true, reminders: true, lang: { da: true, en: true } },
   feat: {}, test: { step: 0, co: false, coTried: false, meter: '4521x', meterErr: false, valOk: false }, tested: false, testFrom: 'publish',
-  send: { email: TENANT.email, stage: -1 }, responses: [], credits: 48, cancelled: false, helpLang: 'en', asked: {},
+  send: { email: TENANT.email, stage: -1 }, returning: false, activity: [], quick: { form: 'Move-in form', email: '' }, responses: [], credits: 48, cancelled: false, helpLang: 'en', asked: {},
   task: params.get('task') === '1', t0: null, tEnd: null, tFirst: null, help: 0, focus: null, modal: null, toast: null
 });
 let S = fresh();
-const SCREENS = ['overview', 'start', 'upload', 'reading', 'editor', 'guided', 'test', 'publish', 'done', 'signer', 'responses', 'integrations', 'plan'];
+const SCREENS = ['home', 'overview', 'start', 'upload', 'reading', 'editor', 'guided', 'test', 'publish', 'done', 'signer', 'responses', 'integrations', 'plan'];
 
 function jump(screen) {
   // For linked screens (design-system templates and direct links): bring the demo to that point.
@@ -101,6 +114,7 @@ function jump(screen) {
   if (screen === 'guided') { S.v = 'b'; S.step = 1; }
   if (screen === 'editor') S.v = 'a';
   if (['done', 'signer', 'responses'].includes(screen)) { S.tested = true; S.t0 = Date.now() - 214000; S.tEnd = Date.now(); S.forms = [liveForm()]; }
+  if (screen === 'home') { seedReturning(); S.screen = 'overview'; return; }
   if (screen === 'responses') { S.send.stage = SEND_STEPS.length; firstResponse(); }
   S.screen = screen === 'signer' ? 'done' : screen;
   if (screen === 'signer') S.modal = 'signer';
@@ -115,16 +129,18 @@ const counts = () => {
     mitid: f.filter((x) => x.from).length, checks: f.filter((x) => x.chk && on(x.chk)).length, docs: on('docgen') ? 1 : 0 };
 };
 const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-const liveForm = () => ({ name: S.title, status: 'Live', answers: 0, updated: 'Just now' });
+const liveForm = () => ({ name: S.title, status: 'Live', signed: 0, waiting: 0, last: 'Just now', isNew: true });
 const startTimer = () => { if (!S.t0) S.t0 = Date.now(); };
 const srcLabel = () => (S.source === 'need' ? 'your description' : PDF.name);
 const why = (s) => (S.source === 'need' ? s.whyNeed : s.why);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+function seedReturning() { S.returning = true; S.forms = SAMPLE_FORMS(); S.activity = SAMPLE_ACTIVITY.map((x) => [...x]); S.credits = 47; S.screen = 'overview'; }
 function go(screen) { S.screen = screen; S.focus = null; render(); window.scrollTo(0, 0); }
 function toast(text) { S.toast = text; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { S.toast = null; render(); }, 2600); }
 function firstResponse() {
   S.responses = [{ name: TENANT.name, status: 'Signed', doc: on('docgen') ? DOC : null, when: 'Today, just now', eboks: S.settings.eboks }];
-  if (S.forms[0]) { S.forms[0].answers = 1; S.forms[0].updated = 'Just now'; }
+  const f = S.forms.find((x) => x.isNew) || S.forms[0]; if (f && f.isNew) { f.signed += 1; f.last = 'Just now'; }
+  S.activity.unshift(['ok', `${TENANT.name} signed`, S.title, 'Just now']);
   S.credits = 47;
 }
 
@@ -157,6 +173,10 @@ function protobar() {
       <button aria-pressed="${S.v === 'a'}" data-a="variant" data-v="a" title="Generate, then edit">A · Generate</button>
       <button aria-pressed="${S.v === 'b'}" data-a="variant" data-v="b" title="Guided, step by step">B · Guided</button>
     </div>
+    <div class="segmented" role="group" aria-label="Customer">
+      <button aria-pressed="${!S.returning}" data-a="account" data-k="new" title="First visit: no forms yet">New customer</button>
+      <button aria-pressed="${S.returning}" data-a="account" data-k="returning" title="Uses Addo Forms every week">Returning</button>
+    </div>
     <button class="btn sm ghost" data-a="restart">${I('refresh', 15)}Restart</button>
     <a class="btn sm ghost" href="design-system/">Design system</a>
   </aside>`;
@@ -164,12 +184,7 @@ function protobar() {
 
 /* ---------- 1 · Start from the need ---------- */
 function overview() {
-  if (S.forms.length) {
-    return `<main class="page"><div class="page-head"><div><p class="crumbs">${ORG}</p><h1 class="t-title">Forms</h1></div><div class="actions"><button class="btn primary" data-a="restart">${I('plus', 16)}New form</button></div></div>
-      <div class="card"><table class="table"><thead><tr><th>Name</th><th>Status</th><th>Signed answers</th><th>Updated</th><th></th></tr></thead><tbody>
-      ${S.forms.map((f) => `<tr><td><b>${esc(f.name)}</b></td><td><span class="tag ok dot">${f.status}</span></td><td>${f.answers}</td><td class="muted">${f.updated}</td><td style="text-align:right"><button class="btn sm secondary" data-a="responses">Open${I('arrowRight', 15)}</button></td></tr>`).join('')}
-      </tbody></table></div></main>`;
-  }
+  if (S.forms.length) return homeReturning();
   return `<main class="page"><div class="page-head"><div><p class="crumbs">${ORG}</p><h1 class="t-title">Forms</h1></div></div>
     <div class="card"><div class="empty">
       <div class="empty-art"><img src="${MARK}" alt="" width="40" height="40"></div>
@@ -190,6 +205,59 @@ function overview() {
         <button class="start" data-a="noop"><span class="s-ico">${I('form', 20)}</span><h3>A blank form</h3><p>Build it yourself, question by question.</p></button>
       </div>
     </div></div></main>`;
+}
+
+/* The home of a customer who comes back: what needs them, quick actions, how it is going. */
+function homeReturning() {
+  const live = S.forms.filter((f) => f.status === 'Live');
+  const signed = S.forms.reduce((n, f) => n + f.signed, 0), waiting = S.forms.reduce((n, f) => n + f.waiting, 0);
+  const attn = [];
+  if (waiting) attn.push(['users', `${plural(waiting, 'form is', 'forms are')} waiting for a co-tenant to sign`, 'They got the link but have not signed yet.', 'Remind them', 'remind']);
+  if (S.returning) attn.push(['clock', 'Lærke Nielsen stopped halfway, 4 days ago', 'Move-out form. Her answers are saved.', 'Send the link again', 'remind']);
+  const draft = S.forms.find((f) => f.status === 'Draft');
+  if (draft) attn.push(['edit', `${draft.name} is still a draft`, 'Nobody can fill it in until you publish it.', 'Continue', 'noop']);
+  if (S.credits < 50) attn.push(['coin', `${S.credits} credits left`, 'Renews 1 March 2027. Unused credits move to next year.', 'See plan', 'plan']);
+  const top = S.forms.find((f) => f.top) || live[0];
+  return `<main class="page">
+    <div class="page-head"><div><p class="crumbs">${ORG}</p><h1 class="t-title">Welcome back, Mette</h1></div></div>
+    <div class="quick-need">
+      <span class="qn-ico">${I('spark', 18)}</span>
+      <label class="sr-only" for="need">Describe a new form</label>
+      <input id="need" class="qn-input" data-in="need" value="${esc(S.need)}" placeholder="Describe a new form, for example: tenants book a time for the key handover">
+      <button class="btn sm ghost" data-a="start-pdf">${I('upload', 15)}Upload a PDF</button>
+      <button class="btn primary sm" data-a="build-need">Create</button>
+    </div>
+    <div class="stat-row">
+      <div><b>${signed}</b><small>Signed this month</small></div>
+      <div><b>${waiting}</b><small>Waiting for someone</small></div>
+      <div><b>${S.returning ? '5 min' : '–'}</b><small>Typical time to finish</small></div>
+      <div><b>${S.credits}</b><small>Credits left</small></div>
+    </div>
+    <div class="home-grid">
+      <div style="display:grid;gap:16px;align-content:start">
+        <div class="card"><div class="card-head"><h3>Your forms</h3><span class="tag" style="margin-left:auto">${S.forms.length}</span></div>
+          <table class="table"><thead><tr><th>Name</th><th>Status</th><th>Signed</th><th>Waiting</th><th>Last answer</th><th></th></tr></thead><tbody>
+          ${S.forms.map((f) => `<tr><td><b>${esc(f.name)}</b>${f.isNew ? ' <span class="tag info">New</span>' : ''}</td><td><span class="tag ${f.status === 'Live' ? 'ok' : ''} dot">${f.status}</span></td><td>${f.signed}</td><td>${f.waiting ? `<span class="tag warn">${f.waiting}</span>` : '<span class="muted">0</span>'}</td><td class="muted">${f.last}</td>
+            <td style="text-align:right;white-space:nowrap">${f.status === 'Live' ? `<button class="icon-btn" data-a="quick-send" data-f="${esc(f.name)}" aria-label="Send ${esc(f.name)}" title="Send">${I('send', 16)}</button>` : ''}<button class="btn sm secondary" data-a="${f.isNew || f.top ? 'responses' : 'noop'}">Open</button></td></tr>`).join('')}
+          </tbody></table></div>
+        <div class="card"><div class="card-head"><h3>Recent activity</h3></div><ul class="activity">
+          ${S.activity.slice(0, 5).map(([tone, what, form, when]) => `<li><span class="a-dot ${tone}"></span><span class="set-text"><b>${esc(what)}</b><small>${esc(form)}</small></span><span class="t-caption muted">${when}</span></li>`).join('') || '<li class="muted">Nothing yet.</li>'}
+        </ul></div>
+      </div>
+      <div style="display:grid;gap:16px;align-content:start">
+        <div class="card"><div class="card-head"><h3>Needs you</h3>${attn.length ? `<span class="tag warn" style="margin-left:auto">${attn.length}</span>` : ''}</div><div class="attn">
+          ${attn.length ? attn.map(([ic, a, b, btn, act]) => `<div class="attn-item"><span class="dest-ico">${I(ic, 16)}</span><span class="set-text"><b>${a}</b><small>${b}</small><button class="link-btn" data-a="${act}">${btn}${I('arrowRight', 14)}</button></span></div>`).join('')
+            : `<p class="muted" style="padding:8px 0">Nothing needs you right now.</p>`}
+        </div></div>
+        <div class="card"><div class="card-head"><h3>Shortcuts</h3></div><div class="shortcuts">
+          ${top ? `<button class="shortcut" data-a="quick-send" data-f="${esc(top.name)}"><span class="dest-ico">${I('send', 16)}</span><b>Send ${esc(top.name.toLowerCase())}</b><small>Your most used form</small></button>` : ''}
+          <button class="shortcut" data-a="copy"><span class="dest-ico">${I('link', 16)}</span><b>Copy a link</b><small>For your move-in email</small></button>
+          <button class="shortcut" data-a="export"><span class="dest-ico">${I('download', 16)}</span><b>Export this month</b><small>All signed answers, Excel</small></button>
+          <button class="shortcut" data-a="noop"><span class="dest-ico">${I('template', 16)}</span><b>Templates</b><small>Yours and Addo’s</small></button>
+        </div></div>
+      </div>
+    </div>
+  </main>`;
 }
 
 function upload() {
@@ -581,11 +649,16 @@ function modal() {
   if (S.modal === 'email') return `<div class="scrim" data-a="close" role="dialog" aria-modal="true" aria-label="Email preview"><div class="modal" data-stop><div class="m-body">
       <div style="display:flex;align-items:center;gap:8px"><h2>The email tenants get</h2><button class="icon-btn sm" style="margin-left:auto" data-a="close" aria-label="Close">${I('x', 16)}</button></div>
       <div class="mail">
-        <div class="mail-head"><span>From</span><b>${ORG} via Addo</b><span>To</span><b>${esc(S.send.email)}</b><span>Subject</span><b>Your move-in form for Havnegade 14</b></div>
+        <div class="mail-head"><span>From</span><b>${ORG} via Addo</b><span>To</span><b>${esc(S.modal === 'email' && S.quick.email ? S.quick.email : S.send.email)}</b><span>Subject</span><b>Your move-in form for Havnegade 14</b></div>
         <div class="mail-body"><p>Hi ${TENANT.first},</p><p>Welcome to your new home. Please fill in and sign the move-in form. It takes about 4 minutes and you log in once with MitID.</p>
           <span class="btn primary sm" style="justify-self:start">Open the form</span><p class="t-caption muted">Sent in Danish to Danish MitID users, otherwise in English.</p></div>
       </div>
     </div><div class="card-foot"><button class="btn secondary" data-a="close">Close</button></div></div></div>`;
+  if (S.modal === 'quick-send') return `<div class="scrim" data-a="close" role="dialog" aria-modal="true" aria-label="Send a form"><div class="modal" data-stop><div class="m-body">
+      <div style="display:flex;align-items:center;gap:8px"><h2>Send ${esc(S.quick.form.toLowerCase())}</h2><button class="icon-btn sm" style="margin-left:auto" data-a="close" aria-label="Close">${I('x', 16)}</button></div>
+      <div class="field"><label for="q-to">Tenant’s email</label><input id="q-to" class="input" data-in="quick" value="${esc(S.quick.email)}" placeholder="name@example.dk"><span class="hint">Separate several addresses with a comma. Each person gets their own link.</span></div>
+      <span class="t-caption muted">They log in once with MitID. <a href="#" data-a="email-preview">Preview the email</a></span>
+    </div><div class="card-foot"><button class="btn secondary" data-a="close">Cancel</button><button class="btn primary" data-a="quick-go">${I('send', 15)}Send</button></div></div></div>`;
   if (S.modal === 'cancel') return `<div class="scrim" data-a="close" role="dialog" aria-modal="true" aria-label="Cancel plan"><div class="modal" data-stop><div class="m-body">
       <h2>Cancel your plan?</h2>
       <p class="muted">Your forms stay live until <b style="color:var(--ink)">1 March 2027</b>. You will not be charged again, and you can export every signed document before then.</p>
@@ -626,12 +699,12 @@ const A = {
   home: () => go('overview'),
   noop: () => toast('Not part of this prototype'),
   example: (el) => { S.need = NEED_EXAMPLES[+el.dataset.i][1]; render(); const t = $('#need'); if (t) t.focus(); },
-  'build-need': () => { if (!S.need.trim()) S.need = NEED_EXAMPLES[0][1]; S.source = 'need'; startTimer(); runReading(); },
+  'build-need': () => { if (!S.need.trim()) S.need = NEED_EXAMPLES[0][1]; S.source = 'need'; if (S.returning) S.title = 'Move-in form 2027'; startTimer(); runReading(); },
   start: () => { startTimer(); go('upload'); },
-  'start-pdf': () => { S.source = 'pdf'; startTimer(); go('upload'); },
+  'start-pdf': () => { S.source = 'pdf'; if (S.returning) S.title = 'Move-in form 2027'; startTimer(); go('upload'); },
   pick: () => { S.source = 'pdf'; runReading(); },
   variant: (el) => { S.v = el.dataset.v; const u = new URL(location); u.searchParams.set('v', S.v); history.replaceState(null, '', u); if (S.screen === 'editor' || S.screen === 'guided') { S.step = 0; S.screen = S.v === 'a' ? 'editor' : 'guided'; } render(); },
-  restart: () => { clearTimeout(runSend.t); const v = S.v, task = S.task; S = fresh(); S.v = v; S.task = task; render(); window.scrollTo(0, 0); },
+  restart: () => { clearTimeout(runSend.t); const v = S.v, task = S.task, ret = S.returning; S = fresh(); S.v = v; S.task = task; if (ret) seedReturning(); render(); window.scrollTo(0, 0); },
   help: () => { S.help++; S.modal = 'help'; render(); },
   'help-lang': (el) => { S.helpLang = el.dataset.l; render(); },
   close: () => { S.modal = null; render(); },
@@ -662,13 +735,17 @@ const A = {
   'back-build': () => go(S.v === 'a' ? 'editor' : 'guided'),
   setting: (el) => { S.settings[el.dataset.k] = el.checked; render(); },
   lang: (el) => { S.settings.lang.en = el.checked; render(); },
-  publish: () => { S.tEnd = Date.now(); S.forms = [liveForm()]; go('done'); },
+  publish: () => { S.tEnd = Date.now(); S.forms = [liveForm(), ...S.forms.filter((f) => !f.isNew)]; go('done'); },
   send: () => { if (!/.+@.+\..+/.test(S.send.email)) { toast('Write an email address'); return; } runSend(); },
   'email-preview': () => { S.modal = 'email'; render(); },
   responses: () => { if (!S.forms.length) return; go('responses'); },
   download: () => toast('Downloaded Move-in report.pdf'),
   resend: () => toast(`Signed copy sent again to ${TENANT.first}`),
   export: () => toast('Exported 1 answer to Excel'),
+  'quick-send': (el) => { S.quick.form = el.dataset.f; S.modal = 'quick-send'; render(); const i = $('#q-to'); if (i) i.focus(); },
+  'quick-go': () => { const to = S.quick.email.trim(); if (!/.+@.+\..+/.test(to)) { toast('Write an email address'); return; } S.modal = null; S.activity.unshift(['info', `Sent to ${to}`, S.quick.form, 'Just now']); const f = S.forms.find((x) => x.name === S.quick.form); if (f) f.waiting += 1; S.quick.email = ''; toast('Sent. You are notified when it is signed'); },
+  remind: () => toast('Reminder sent'),
+  account: (el) => { const v = S.v, task = S.task; S = fresh(); S.v = v; S.task = task; if (el.dataset.k === 'returning') seedReturning(); render(); window.scrollTo(0, 0); },
   integrations: () => go('integrations'),
   plan: () => go('plan'),
   'cancel-plan': () => { S.modal = 'cancel'; render(); },
@@ -692,6 +769,7 @@ document.addEventListener('input', (e) => {
   const k = e.target.dataset.in; if (!k) return;
   if (k === 'label') { S.sections.find((x) => x.id === e.target.dataset.s).fields[+e.target.dataset.f].label = e.target.value; return; }
   if (k === 'send') { S.send.email = e.target.value; return; }
+  if (k === 'quick') { S.quick.email = e.target.value; return; }
   S[k] = e.target.value;
 });
 document.addEventListener('dragover', (e) => { if (e.target.closest('.upload')) { e.preventDefault(); e.target.closest('.upload').classList.add('over'); } });

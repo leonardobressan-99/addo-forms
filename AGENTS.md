@@ -43,7 +43,7 @@ python3 -m http.server 8765         # open / and /design-system/ and check the c
 
 ## Before you finish
 
-- Open every prototype screen (`?screen=overview|upload|reading|editor|guided|test|publish|done|signer|responses|integrations|plan`) and every design-system page; the console must be clean.
+- Open every prototype screen (`?screen=home|overview|upload|reading|editor|guided|test|publish|done|signer|responses|integrations|plan`) and every design-system page; the console must be clean.
 - If you changed a component, update its page in `design-system/ds.js` and the changelog there.
 - Commit messages: imperative subject, a short body saying why.
 

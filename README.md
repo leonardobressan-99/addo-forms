@@ -20,7 +20,7 @@ The key task, from the PDF a customer already uses to a live form signed with Mi
 
 Add `&task=1` for test sessions: it shows the task and times it, from the first click to "Your form is live". The time and the number of times help was opened are the measures for task success.
 
-Other URL options: `?screen=overview|upload|reading|editor|guided|test|publish|done|signer|responses|integrations|plan` opens a screen directly; `?embed=1` hides the prototype bar.
+Other URL options: `?screen=home|overview|upload|reading|editor|guided|test|publish|done|signer|responses|integrations|plan` opens a screen directly; `?embed=1` hides the prototype bar.
 
 ## The design system
 

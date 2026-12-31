@@ -398,6 +398,40 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .mail-head b { font-weight: 500; }
 .mail-body { display: grid; gap: 12px; padding: var(--space-4); font-size: 14px; }
 
+/* ---------- Home for returning customers ---------- */
+.quick-need { display: flex; gap: var(--space-2); align-items: center; padding: 6px 6px 6px 16px; border-radius: var(--radius-pill); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-1); margin-bottom: var(--space-4); transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+.quick-need:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(245, 132, 64, .16); }
+.quick-need .qn-ico { color: var(--accent-text); display: grid; }
+.quick-need .qn-input { flex: 1; min-width: 0; height: 36px; border: 0; background: none; font: var(--text-body); outline: none; }
+.quick-need .qn-input::placeholder { color: var(--muted); }
+.stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); margin-bottom: var(--space-4); }
+.stat-row > div { display: grid; gap: 2px; padding: 18px var(--space-4); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-1); }
+.stat-row b { font: var(--text-title); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.stat-row small { color: var(--muted); font: var(--text-caption); }
+.home-grid { display: grid; grid-template-columns: 1fr 340px; gap: var(--space-4); align-items: start; }
+.home-grid .table th, .home-grid .table td { padding-left: var(--space-4); padding-right: var(--space-4); }
+.activity { list-style: none; margin: 0; padding: 4px var(--space-6) 8px; }
+.activity li { display: flex; gap: var(--space-3); align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.activity li:last-child { border-bottom: 0; }
+.activity .set-text { flex: 1; }
+.activity .set-text b { font-weight: 500; font-size: 14px; }
+.activity .set-text small { color: var(--muted); font: var(--text-caption); }
+.a-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--muted); }
+.a-dot.ok { background: var(--ok); } .a-dot.warn { background: #C9962B; } .a-dot.info { background: var(--accent); }
+.attn { padding: 4px var(--space-4) 8px; display: grid; }
+.attn-item { display: flex; gap: var(--space-3); align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.attn-item:last-child { border-bottom: 0; }
+.attn-item b { font-weight: 500; font-size: 14px; }
+.attn-item small { color: var(--muted); font-size: 13px; }
+.link-btn { justify-self: start; display: inline-flex; gap: 4px; align-items: center; margin-top: 4px; padding: 0; border: 0; background: none; font: var(--text-label); font-weight: 600; color: var(--accent-text); cursor: pointer; }
+.link-btn:hover { color: var(--ink); }
+.shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); padding: var(--space-4); }
+.shortcut { display: grid; gap: 2px; justify-items: start; padding: 14px; border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--surface); text-align: left; cursor: pointer; transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease); }
+.shortcut:hover { border-color: rgba(23,23,23,.24); background: var(--surface-2); }
+.shortcut .dest-ico { margin-bottom: 6px; }
+.shortcut b { font-size: 14px; font-weight: 600; }
+.shortcut small { color: var(--muted); font: var(--text-caption); }
+
 /* ---------- Concept note ---------- */
 .concept-note { font: var(--text-caption); color: var(--muted); text-align: center; padding: var(--space-4) var(--space-4) 80px; }
 
@@ -416,7 +450,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @media (max-width: 900px) {
   .editor { grid-template-columns: 1fr; }
   .editor-side { position: static; height: auto; border-left: 0; border-top: 1px solid var(--line); }
-  .starts, .result, .integ, .plan-stats, .resp-grid, .test-wrap { grid-template-columns: 1fr; }
+  .starts, .result, .integ, .plan-stats, .resp-grid, .test-wrap, .home-grid { grid-template-columns: 1fr; }
+  .stat-row { grid-template-columns: 1fr 1fr; }
   .feat { flex-wrap: wrap; }
   .topbar nav { display: none; }
   .page { padding: var(--space-6) var(--space-4) 96px; }
