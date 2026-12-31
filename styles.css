@@ -143,6 +143,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .empty { text-align: center; padding: 56px var(--space-6); display: grid; justify-items: center; gap: var(--space-3); border-radius: inherit; }
 .empty .empty-art { width: 76px; height: 76px; border-radius: 24px; background: var(--glass-white); border: 1px solid var(--glass-border); box-shadow: var(--glass-highlight), var(--shadow-2); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); display: grid; place-items: center; margin-bottom: var(--space-2); }
 .empty p { color: var(--ink-2); max-width: 48ch; }
+.create-card .empty h2 { max-width: none; white-space: nowrap; }
+.create-card .empty p { max-width: 64ch; }
+@media (max-width: 900px) { .create-card .empty h2 { white-space: normal; } }
 .empty .empty-art.sm { width: 60px; height: 60px; border-radius: 19px; margin-bottom: var(--space-1); }
 
 /* ---------- Start options ---------- */
