@@ -8,6 +8,7 @@ Instructions for coding agents (Claude Code and others) that write or change fro
 - `tokens.json`: the single source for colour, type, spacing, radius, elevation, motion and layout. `tokens.css` is generated from it.
 - `styles.css`: components and layout. Reads only from tokens.
 - `icons.js`: the icon set, `icon(name, size)`.
+- `ui/src/components.js`: the web components `<addo-button>`, `<addo-tag>`, `<addo-field>`, `<addo-notice>`, `<addo-card>`. `ui/addo-ui.js` is generated from it and `icons.js` by `node tools/build-ui.js`. Prefer these elements over hand-written markup.
 - `design-system/`: the documentation site. It loads the product's own `tokens.css` and `styles.css`, so every example is the real component.
 - `assets/brand/`: Addo's logo files. Never edit them.
 
@@ -15,12 +16,15 @@ Instructions for coding agents (Claude Code and others) that write or change fro
 
 ```sh
 python3 tools/build-tokens.py      # after any change to tokens.json
+node tools/build-ui.js             # after any change to icons.js or ui/src/
+python3 tools/ui-test.py           # web components must match the markup: 21 of 21
 node --check app.js && node --check design-system/ds.js
 python3 -m http.server 8765         # open / and /design-system/ and check the console
 ```
 
 ## Hard rules
 
+0. **No decoration.** Plain backgrounds: no blobs, circles, glows or gradients behind content. Glass is for actions and key surfaces only.
 1. **Tokens only.** Never write a literal colour, size, radius, shadow or duration in CSS or markup. If a value is missing, add it to `tokens.json` with `source` and `usage`, then run the build.
 2. **One primary button per screen** (`.btn.primary`, orange glass), for the next step. Everything else is `secondary` or `ghost`.
 3. **Status in words.** Every status colour comes with a word or a check ("Signed", "Live"). Never colour alone.

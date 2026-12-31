@@ -121,7 +121,7 @@ function overview() {
       </tbody></table></div></main>`;
   }
   return `<main class="page"><div class="page-head"><div><p class="crumbs">${ORG}</p><h1 class="t-title">Forms</h1></div></div>
-    <div class="card aura"><div class="empty">
+    <div class="card"><div class="empty">
       <div class="empty-art"><img src="${MARK}" alt="" width="40" height="40"></div>
       <h2 class="t-display">Ready to get started?</h2>
       <p>Most teams start from a form they already use. Upload it and Addo turns it into a form people can fill in and sign with MitID.</p>
@@ -148,7 +148,7 @@ function upload() {
 const READ_STEPS = ['Reading 3 pages', 'Finding questions and answer types', 'Turning “fill in only if…” into rules', 'Setting up MitID signing and e-Boks delivery'];
 function reading() {
   const n = S.readN || 0;
-  return `<main class="page"><div class="reading aura">
+  return `<main class="page"><div class="reading">
     <div class="file-row" style="width:100%"><span class="f-ico">PDF</span><span class="f-meta"><b>${PDF.name}</b><small>${PDF.pages} pages · ${PDF.size}</small></span><span class="tag ai">${I('spark', 13)}Reading</span></div>
     <img class="r-mark" src="${MARK}" alt="">
     <h2 class="t-heading">Turning your PDF into a form</h2>
@@ -299,7 +299,7 @@ function publish() {
 function done() {
   const c = counts();
   const t = S.tEnd && S.t0 ? mmss(S.tEnd - S.t0) : '–';
-  return `<main class="page"><div class="live aura">
+  return `<main class="page"><div class="live">
     <span class="d-mark">${I('check', 34, 2.2)}</span>
     <h1 class="t-display">Your form is live</h1>
     <p class="muted">Send the link to new tenants, or add it to your move-in email. You are notified when someone signs.</p>

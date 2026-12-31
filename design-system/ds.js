@@ -11,7 +11,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const I = (n, s = 18, w = 1.8) => window.icon(n, s, w);
-const VERSION = '0.3';
+const VERSION = '0.4';
 let TOKENS = null;
 
 /* ---------- Helpers ---------- */
@@ -45,13 +45,13 @@ const page = (o) => PAGES.push(o);
 page({ id: '', group: 'Get started', title: 'Introduction', keywords: 'home overview about addo forms principles',
   render: () => `<section class="dsx-hero"><div><p class="dsx-kicker">Version ${VERSION} · interview concept</p><h1>Addo Forms Design System</h1>
     <p>One source for how Addo Forms looks, reads and behaves, for design, marketing and engineering. Addo orange is the one accent, as warm glass; everything else is black, anthracite and white. <b>Clear, fair and local.</b></p>
-    <div style="display:flex;gap:10px;margin-top:28px"><a class="btn primary lg" href="../">Open the prototype</a><a class="btn lg" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.2)" href="#/foundations/glass">See the glass</a></div></div>
-    <div class="dsx-hero-art"><img src="../assets/brand/addo-mark.svg" alt=""><span class="dsx-chip a">${I('check', 15)}Signed with MitID</span><span class="dsx-chip b">${I('spark', 15)}Built from your PDF</span><span class="dsx-chip c">${I('inbox', 15)}Sent to e-Boks</span></div></section>
+    <div style="display:flex;gap:10px;margin-top:28px"><a class="btn primary lg" href="../">Open the prototype</a><a class="btn lg" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.2)" href="#/get-started/developers">For developers</a></div></div>
+    <div class="dsx-hero-art"><img src="../assets/brand/addo-mark.svg" alt=""></div></section>
     <div class="dsx-stats">
       <a class="dsx-stat" href="#/foundations/brand"><b>9</b><small>Foundations</small></a>
       <a class="dsx-stat" href="#/components/button"><b>${PAGES.filter((p) => p.group === 'Components').length}</b><small>Components, live</small></a>
       <a class="dsx-stat" href="#/patterns/pdf-to-form"><b>${PAGES.filter((p) => p.group === 'Patterns').length}</b><small>Patterns</small></a>
-      <a class="dsx-stat" href="#/resources/tokens"><b>${TOKENS ? Object.values(TOKENS.groups).reduce((n, g) => n + Object.keys(g).length, 0) : 63}</b><small>Tokens in one file</small></a>
+      <a class="dsx-stat" href="#/resources/tokens"><b>${TOKENS ? Object.values(TOKENS.groups).reduce((n, g) => n + Object.keys(g).length, 0) : 62}</b><small>Tokens in one file</small></a>
     </div>
     <h2>Four principles</h2>
     <div class="dsx-grid two">
@@ -69,11 +69,12 @@ page({ id: '', group: 'Get started', title: 'Introduction', keywords: 'home over
       ['<span class="dsx-src">Assumed</span>', 'A stand-in until confirmed with Addo.', 'Inter as the typeface']])}` });
 
 page({ id: 'get-started/using', group: 'Get started', title: 'Using the system', keywords: 'install setup css link classes',
-  render: () => `<p class="dsx-kicker">Get started</p><h1>Using the system</h1><p class="dsx-lead">Two stylesheets and one icon file. No build step, no framework: the same files run the prototype and this site.</p>
+  render: () => `<p class="dsx-kicker">Get started</p><h1>Using the system</h1><p class="dsx-lead">Two stylesheets and one script. No build step and no framework: the same files run the prototype and this site.</p>
     <h2>Add it to a page</h2>
     <pre class="dsx-pre">&lt;link rel="stylesheet" href="https://leonardobressan-99.github.io/addo-forms/tokens.css"&gt;
 &lt;link rel="stylesheet" href="https://leonardobressan-99.github.io/addo-forms/styles.css"&gt;
-&lt;script src="https://leonardobressan-99.github.io/addo-forms/icons.js"&gt;&lt;/script&gt;</pre>
+&lt;script src="https://leonardobressan-99.github.io/addo-forms/ui/addo-ui.js" defer&gt;&lt;/script&gt;</pre>
+    <p>Prefer npm? See <a href="#/get-started/developers">For developers</a>.</p>
     <h2>By team</h2>
     ${table(['Team', 'What to use', 'Where'], [
       ['Design', 'Figma variables with the same names as the tokens. Components mirror the classes here.', 'Figma library (to sync from <code>tokens.json</code>)'],
@@ -82,41 +83,70 @@ page({ id: 'get-started/using', group: 'Get started', title: 'Using the system',
     <h2>Rules that apply everywhere</h2>
     ${list(['Use tokens, never literal values. If a value is missing, add a token to <code>tokens.json</code> and rebuild.', 'One primary button per screen: the orange glass one.', 'Every status has a word as well as a colour.', 'Orange is the one accent. On white it is a fill; orange text uses <code>--accent-text</code>.', 'Sentence case. Buttons say what they do.'])}` });
 
-page({ id: 'get-started/developers', group: 'Get started', title: 'For developers', keywords: 'developer tokens json css build agents claude code workflow staging',
-  render: () => `<p class="dsx-kicker">Get started</p><h1>For developers</h1><p class="dsx-lead">The tokens are one file, read by design and code. <code>AGENTS.md</code> turns the same rules into instructions that Claude Code follows when it writes front end.</p>
+page({ id: 'get-started/developers', group: 'Get started', title: 'For developers', keywords: 'developer web components npm install package code addo-button addo-field addo-tag addo-notice addo-card api react vue angular agents claude code',
+  render: () => `<p class="dsx-kicker">Get started</p><h1>For developers</h1><p class="dsx-lead">The system ships as a package: the tokens, the component styles and five web components. Web components are standard HTML elements, so they work in plain HTML, React, Vue, Angular or Svelte.</p>
+    <h2>1. Install</h2>
+    <h3>From GitHub with npm</h3><p>The package lives in the repository root, so npm installs it straight from GitHub.</p>
+    <pre class="dsx-pre">npm install github:leonardobressan-99/addo-forms
+
+// In your entry file
+import 'addo-ui/tokens.css';
+import 'addo-ui/styles.css';
+import 'addo-ui';   // registers &lt;addo-button&gt;, &lt;addo-tag&gt;, &lt;addo-field&gt;, &lt;addo-notice&gt;, &lt;addo-card&gt;</pre>
+    <h3>Or with a script tag</h3><p>No build step. Served from GitHub Pages.</p>
+    <pre class="dsx-pre">&lt;link rel="stylesheet" href="https://leonardobressan-99.github.io/addo-forms/tokens.css" /&gt;
+&lt;link rel="stylesheet" href="https://leonardobressan-99.github.io/addo-forms/styles.css" /&gt;
+&lt;script src="https://leonardobressan-99.github.io/addo-forms/ui/addo-ui.js" defer&gt;&lt;/script&gt;</pre>
+    <h2>2. Use the components</h2><p>These are the real web components, rendered on this page.</p>
+    ${ex(`<div style="display:grid;gap:18px;width:100%;max-width:560px">
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><addo-button variant="primary" icon="play">Publish form</addo-button><addo-button>Preview as tenant</addo-button><addo-button variant="ghost" size="sm">Mark all as checked</addo-button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><addo-tag tone="ok" dot>Live</addo-tag><addo-tag tone="ai" icon="spark">AI draft</addo-tag><addo-tag tone="warn" dot>Waiting for co-tenant</addo-tag><addo-tag tone="dark">MitID</addo-tag></div>
+      <addo-field label="Email" type="email" required placeholder="you@example.dk" hint="We send the signed copy here."></addo-field>
+      <addo-notice tone="ai" heading="Built from your PDF.">17 questions, 3 rules and 2 signatures. Check each section.</addo-notice>
+      <addo-card heading="How tenants sign"><p class="muted">One MitID login for the whole form and its signatures.</p><addo-button slot="foot" size="sm">Back</addo-button><addo-button slot="foot" size="sm" variant="primary">Publish form</addo-button></addo-card>
+    </div>`, { label: 'Live web components', col: true })}
+    <h3>In React</h3><p>React 19 passes attributes and events to custom elements directly.</p>
+    <pre class="dsx-pre">import 'addo-ui';
+
+export function Contact({ onSave }) {
+  const [email, setEmail] = useState('');
+  return (
+    &lt;addo-card heading="Tenant"&gt;
+      &lt;addo-field label="Email" type="email" required onInput={(e) =&gt; setEmail(e.target.value)} /&gt;
+      &lt;addo-button slot="foot" variant="primary" onClick={() =&gt; onSave(email)}&gt;Save&lt;/addo-button&gt;
+    &lt;/addo-card&gt;
+  );
+}</pre>
+    <h2>How they are built</h2>
+    ${list(['Each element renders the same markup the prototype uses, so <code>styles.css</code> styles it with no extra CSS. A test (<code>tools/ui-test.py</code>) compares every element’s computed style with the hand-written markup in 21 cases: all identical.', 'They render in the light DOM, without shadow DOM, so your own CSS, form libraries and testing tools reach the inner <code>&lt;button&gt;</code> and <code>&lt;input&gt;</code> as usual.', 'The host element is <code>display: contents</code>, so wrapping never changes layout.', 'Native events bubble from the inner element: listen for <code>click</code> and <code>input</code> on the component.', 'Accessibility is built in: labels are linked to inputs, hints and errors are linked with <code>aria-describedby</code>, errors set <code>aria-invalid</code>, notices have <code>role="status"</code> or <code>"alert"</code>.'])}
+    <h2>API</h2>
+    <h3>&lt;addo-button&gt;</h3>${table(['Attribute', 'Values', 'What it does'], [['variant', '<code>primary</code> · <code>secondary</code> · <code>dark</code> · <code>ghost</code> · <code>danger</code>', 'Visual weight. Defaults to secondary. One primary per screen.'], ['size', '<code>sm</code> · <code>lg</code>', 'Compact or large.'], ['icon · icon-end', 'An icon name', 'Icon before or after the label. Names are on the Iconography page.'], ['href', 'A URL', 'Renders a link styled as a button.'], ['type', '<code>button</code> · <code>submit</code> · <code>reset</code>', 'Defaults to <code>button</code>.'], ['block', 'boolean', 'Full width.'], ['disabled', 'boolean', 'Also a property.'], ['label', 'Text', 'Accessible name for icon-only buttons.']])}
+    <h3>&lt;addo-tag&gt;</h3>${table(['Attribute', 'Values', 'What it does'], [['tone', '<code>info</code> · <code>ai</code> · <code>dark</code> · <code>ok</code> · <code>warn</code> · <code>err</code>', 'State colour. Always with a word.'], ['dot', 'boolean', 'Adds a status dot.'], ['icon', 'An icon name', 'Small icon before the label.']])}
+    <h3>&lt;addo-field&gt;</h3>${table(['Attribute', 'Values', 'What it does'], [['label', 'Text', 'Visible label, linked to the input.'], ['hint', 'Text', 'Help under the input, read by screen readers.'], ['error', 'Text', 'Shows the error state and message.'], ['value · placeholder · name · type', 'As on <code>&lt;input&gt;</code>', '<code>value</code> is also a property; <code>input</code> returns the inner element.'], ['multiline', 'boolean', 'A text area instead of one line.'], ['required · disabled · readonly', 'boolean', 'As on <code>&lt;input&gt;</code>. Required adds the asterisk.']])}
+    <h3>&lt;addo-notice&gt;</h3>${table(['Attribute', 'Values', 'What it does'], [['tone', '<code>ok</code> · <code>warn</code> · <code>err</code> · <code>ai</code>', 'Leave it out for a neutral notice.'], ['heading', 'Text', 'The bold first words.'], ['icon', 'An icon name', 'Overrides the default icon of the tone.'], ['slot="action"', 'On a child', 'Puts a button on the right.']])}
+    <h3>&lt;addo-card&gt;</h3>${table(['Attribute', 'Values', 'What it does'], [['heading', 'Text', 'Card title in the header.'], ['level', '<code>2</code> · <code>3</code>', 'Heading level. Defaults to 3.'], ['slot="actions"', 'On a child', 'Puts the child on the right of the header.'], ['slot="foot"', 'On a child', 'Puts the child in the footer.']])}
     <h2>Files</h2>
-    ${table(['File', 'What it is'], [
-      ['<a href="../tokens.json"><code>tokens.json</code></a>', 'The source. Every token with its value, source and usage.'],
-      ['<a href="../tokens.css"><code>tokens.css</code></a>', 'Generated CSS variables. Run <code>python3 tools/build-tokens.py</code>.'],
-      ['<a href="../styles.css"><code>styles.css</code></a>', 'Components and layout. Reads only from tokens.'],
-      ['<a href="../icons.js"><code>icons.js</code></a>', 'The icon set, as <code>icon(name, size)</code>.'],
-      ['<a href="https://github.com/leonardobressan-99/addo-forms/blob/main/AGENTS.md"><code>AGENTS.md</code></a>', 'Rules for coding agents: tokens only, one primary, words with status, accessibility checks.']])}
-    <h2>From design to production</h2>
+    ${table(['File', 'What it holds'], [['<a href="../ui/addo-ui.js"><code>ui/addo-ui.js</code></a>', 'The five components and the icon set. 13 KB, no dependencies.'], ['<code>ui/src/components.js</code>', 'Component source. Rebuild with <code>node tools/build-ui.js</code>.'], ['<a href="../tokens.json"><code>tokens.json</code></a> · <a href="../tokens.css"><code>tokens.css</code></a>', 'Design tokens. <code>tokens.css</code> is generated: <code>python3 tools/build-tokens.py</code>.'], ['<a href="../styles.css"><code>styles.css</code></a>', 'Styles for every component, including the ones that are not web components yet: use their markup from the Components pages.'], ['<code>tools/ui-test.py</code>', 'Proves each component renders exactly like the hand-written markup.'], ['<a href="https://github.com/leonardobressan-99/addo-forms/blob/main/AGENTS.md"><code>AGENTS.md</code></a>', 'Rules Claude Code follows when it writes front end for Addo Forms.']])}
+    <h2>Working with Claude Code</h2>
+    <p><code>AGENTS.md</code> turns the rules of this system into instructions for coding agents: tokens only, one primary action, status in words, AI drafts marked until a person checks them, accessibility checks. Engineers own its Engineering section and add their stack, naming and tests, so generated code fits their codebase.</p>
     <div class="dsx-flow"><span class="step">Figma variables</span>${I('arrowRight', 16)}<span class="step">tokens.json</span>${I('arrowRight', 16)}<span class="step ai">Claude Code + AGENTS.md</span>${I('arrowRight', 16)}<span class="step ai">Agent review</span>${I('arrowRight', 16)}<span class="step">Staging</span>${I('arrowRight', 16)}<span class="step">Production, 15% first</span></div>
-    <p>Engineers own <code>AGENTS.md</code>: they add their stack, naming and testing rules, so generated code fits their codebase. Design owns the tokens. A change to either is a pull request.</p>
-    <h2>Run locally</h2>
-    <pre class="dsx-pre">python3 tools/build-tokens.py     # after editing tokens.json
-python3 -m http.server 8765        # then open /  and  /design-system/</pre>` });
+    <pre class="dsx-pre">npm run build   # tokens.css and ui/addo-ui.js
+npm test        # 21 of 21 identical
+npm run serve   # then open /  and  /design-system/</pre>` });
 
 /* ---------- Foundations ---------- */
 const LOGOS = [
-  ['addo-logo.svg', 'Logo', 'On light backgrounds', 'var(--surface)'],
-  ['addo-logo-neg.svg', 'Logo, negative', 'On dark backgrounds', 'var(--brand-ink)'],
-  ['addo-mark.svg', 'Mark', 'Transparent, any light surface', 'var(--surface-2)', 1],
-  ['addo-mark-80-white.svg', 'Mark tile, white', 'App icons, avatars (80 px safe area)', 'var(--surface-3)', 1],
-  ['addo-mark-80-dark.svg', 'Mark tile, dark', 'Dark app icons', 'var(--surface-3)', 1],
-  ['addo-mark-80-black.svg', 'Mark tile, black', 'Social, print on black', 'var(--surface-3)', 1],
-  ['addo-mark-60-white.svg', 'Mark tile, white, compact', 'Small sizes (60 px safe area)', 'var(--surface-3)', 1],
-  ['addo-mark-60-dark.svg', 'Mark tile, dark, compact', 'Small dark sizes', 'var(--surface-3)', 1],
-  ['addo-mark-60-black.svg', 'Mark tile, black, compact', 'Favicons on black', 'var(--surface-3)', 1]];
+  ['addo-logo.svg', 'Logo', 'Black wordmark, on white and light surfaces', 'var(--surface)'],
+  ['addo-logo-neg.svg', 'Logo, negative', 'White wordmark, on black and dark surfaces', 'var(--black)'],
+  ['addo-mark.svg', 'Mark', 'On its own: favicon, app icon, small spaces', 'var(--surface)', 1]];
 page({ id: 'foundations/brand', group: 'Foundations', title: 'Brand & logo', keywords: 'logo mark logotype brand orange gradient download svg',
   render: () => `<p class="dsx-kicker">Foundations</p><h1>Brand & logo</h1><p class="dsx-lead">The mark is Addo’s: three rounded strokes in an orange gradient. The product keeps it, and names itself next to it: <b>Addo</b> Forms.</p>
-    <div class="dsx-grid">${LOGOS.map(([f, n, u, bg, m]) => `<div><div class="dsx-logo-tile ${m ? 'mark' : ''}" style="background:${bg}"><img src="../assets/brand/${f}" alt="${n}"></div><div class="dsx-dl"><span><b style="color:var(--ink)">${n}</b><br>${u}</span><a class="btn sm ghost" href="../assets/brand/${f}" download>${I('download', 14)}SVG</a></div></div>`).join('')}</div>
+    <div class="dsx-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${LOGOS.map(([f, n, u, bg, m]) => `<div><div class="dsx-logo-tile ${m ? 'mark' : ''}" style="background:${bg}"><img src="../assets/brand/${f}" alt="${n}"></div><div class="dsx-dl"><span><b style="color:var(--ink)">${n}</b><br>${u}</span><a class="btn sm ghost" href="../assets/brand/${f}" download>${I('download', 14)}SVG</a></div></div>`).join('')}</div>
     <h2>Product lockup</h2>
     <p>Inside the product the mark sits in the white glass top bar, followed by “Addo” and the product name in grey. The official logotype stays for marketing and documents.</p>
     ${ex(`<div class="topbar" style="width:100%;border-radius:8px;position:static"><a class="brand" href="#"><span class="mark-tile"><img src="../assets/brand/addo-mark.svg" alt=""></span><span>Addo <small>Forms</small></span></a></div>`, { label: 'Lockup in the top bar' })}
     <h2>Rules</h2>
-    ${list(['Clear space around the mark: at least half its height.', 'Smallest size: 16 px for the mark, 96 px wide for the logo.', 'Never recolour or rotate the mark. On photos or strong colour, use a mark tile.', 'Glow and glass come from the mark’s own gradient; never add other hues.'])}
+    ${list(['Clear space around the mark: at least half its height.', 'Smallest size: 16 px for the mark, 96 px wide for the logo.', 'Never recolour, rotate or add effects to the logo or the mark.', 'Use the negative logo on black or anthracite only; never on orange or on photos.'])}
     ${dd('<img src="../assets/brand/addo-mark.svg" alt="" style="width:56px;height:56px"><span style="width:72px;height:72px;border-radius:20px;background:var(--black);display:grid;place-items:center"><img src="../assets/brand/addo-mark.svg" alt="" style="width:40px;height:40px"></span>', 'Use the mark as it is, on white or black.', '<img src="../assets/brand/addo-mark.svg" alt="" style="width:56px;height:56px;filter:hue-rotate(160deg)"><img src="../assets/brand/addo-mark.svg" alt="" style="width:56px;height:56px;transform:rotate(45deg)">', 'Recolour or rotate it.')}` });
 
 page({ id: 'foundations/colour', group: 'Foundations', title: 'Colour', keywords: 'color colour palette swatch contrast blue orange status wcag',
@@ -134,18 +164,15 @@ page({ id: 'foundations/colour', group: 'Foundations', title: 'Colour', keywords
       ${dd('<span class="tag ok dot">Signed</span><span class="tag warn dot">Waiting for co-tenant</span>', 'Pair colour with a word.', '<span style="width:12px;height:12px;border-radius:50%;background:var(--ok)"></span><span style="width:12px;height:12px;border-radius:50%;background:var(--warn)"></span>', 'Show status by colour alone.')}`;
   } });
 
-page({ id: 'foundations/glass', group: 'Foundations', title: 'Glass & gradients', keywords: 'glass gradient blur frosted aura glow orange',
-  render: () => `<p class="dsx-kicker">Foundations</p><h1>Glass & gradients</h1><p class="dsx-lead">Glass gives Addo its warmth: the orange of the mark, frosted, with light on its edge. It is used for a few surfaces that matter, never for whole pages.</p>
-    <div class="dsx-glass"><span class="dsx-orb a"></span><span class="dsx-orb b"></span><span class="dsx-orb c"></span><div class="glass-accent"><b>--glass-accent</b><small>Primary buttons, key highlights</small></div><div class="glass-soft"><b>--glass-accent-soft</b><small>AI drafts, help, selected</small></div><div class="glass"><b>--glass-white</b><small>Top bar, secondary, panels</small></div><div class="glass-dark"><b>--glass-dark</b><small>Toasts, overlays</small></div></div>
+page({ id: 'foundations/glass', group: 'Foundations', title: 'Glass & gradients', keywords: 'glass gradient blur frosted glow orange',
+  render: () => `<p class="dsx-kicker">Foundations</p><h1>Glass & gradients</h1><p class="dsx-lead">Glass gives Addo its warmth: the orange of the mark as a gradient, with a light edge and a soft inner highlight. It is used for the few surfaces that matter, on plain backgrounds, never as decoration.</p>
+    <div class="dsx-glass"><div class="dsx-g-stage"><div class="dsx-g-tile glass-accent"><b>--glass-accent</b><small>Primary buttons, key highlights</small></div></div><div class="dsx-g-stage"><div class="dsx-g-tile glass-soft"><b>--glass-accent-soft</b><small>AI drafts, help, selected</small></div></div><div class="dsx-g-stage"><div class="dsx-g-tile glass"><b>--glass-white</b><small>Top bar, secondary, panels</small></div></div><div class="dsx-g-stage dark"><div class="dsx-g-tile glass-dark"><b>--glass-dark</b><small>Toasts, overlays</small></div></div></div>
     <p class="t-caption muted" style="margin-bottom:32px">Each surface: a gradient fill, <code>backdrop-filter: var(--glass-blur)</code>, a 1 px light edge (<code>--glass-border</code>) and an inner highlight (<code>--glass-highlight</code>).</p>
     <h2>Gradients</h2>
     <div class="dsx-grid">${['--accent-gradient', '--glass-accent', '--glass-accent-hover', '--glass-accent-soft'].map((n) => `<button class="dsx-sw" data-ds="copy" data-v="var(${n})"><div class="dsx-sw-chip" style="background:var(${n})"></div><div class="dsx-sw-meta"><b>${n}</b><small>${esc(TOKENS ? TOKENS.groups.Accent[n]?.usage || TOKENS.groups.Glass[n]?.usage : '')}</small></div></button>`).join('')}</div>
     <h2>Glass buttons</h2>
-    ${ex(`<button class="btn primary lg">${I('play', 16)}Publish form</button><button class="btn primary">Continue to publish${I('arrowRight', 16)}</button><button class="btn secondary">Preview as tenant</button><button class="help-btn">${I('help', 16)}Help</button>`, { label: 'Over the aura', style: 'justify-content:center;padding:56px' }).replace('dsx-ex-stage ', 'dsx-ex-stage warm ')}
-    <h2>Aura</h2>
-    <p>Warm light behind glass, made of three soft radial gradients (<code>--aura</code>). Used on the empty state, the AI reading and the success screen.</p>
-    ${ex(`<div class="card aura" style="width:100%"><div class="empty" style="padding:40px"><div class="empty-art"><img src="../assets/brand/addo-mark.svg" alt="" width="40" height="40"></div><h2 class="t-title">Your form is live</h2></div></div>`, { label: '.aura' })}
-    <h2>Rules</h2>${list(['One orange glass element per view: the primary action. Soft glass can repeat.', 'Text on glass is always ink (<code>--accent-on</code>), never white on orange.', 'No glass on long text or tables: it is for actions and moments.', 'Glass needs something behind it. On flat white, use the solid version.', 'With <code>prefers-reduced-transparency</code> or low-power devices, glass falls back to its solid colour.'])}` });
+    ${ex(`<button class="btn primary lg">${I('play', 16)}Publish form</button><button class="btn primary">Continue to publish${I('arrowRight', 16)}</button><button class="btn secondary">Preview as tenant</button><button class="help-btn">${I('help', 16)}Help</button>`, { label: 'Glass buttons', style: 'justify-content:center;padding:56px' })}
+    <h2>Rules</h2>${list(['One orange glass element per view: the primary action. Soft glass can repeat.', 'Text on glass is always ink (<code>--accent-on</code>), never white on orange.', 'No glass on long text or tables: it is for actions and moments.', 'No decorative shapes, blobs or gradients behind content: backgrounds stay plain.', 'With <code>prefers-reduced-transparency</code> or low-power devices, glass falls back to its solid colour.'])}` });
 
 page({ id: 'foundations/typography', group: 'Foundations', title: 'Typography', keywords: 'type font inter scale heading body label caption',
   render: () => `<p class="dsx-kicker">Foundations</p><h1>Typography</h1><p class="dsx-lead">One family, six styles. Inter stands in until Addo’s own typeface is confirmed; swapping it is one token, <code>--font</code>.</p>
@@ -184,7 +211,7 @@ const comp = (o) => page({ ...o, group: 'Components' });
 
 comp({ id: 'components/button', title: 'Button', keywords: 'button cta primary secondary ghost danger action',
   render: () => `<p class="dsx-kicker">Components</p><h1>Button</h1><p class="dsx-lead">Pill-shaped. The primary is orange glass, one per screen, for the next step. Everything else is secondary, dark or ghost.</p>
-    ${ex(`<button class="btn primary">Publish form</button><button class="btn secondary">Preview as tenant</button><button class="btn dark">Use a template</button><button class="btn ghost">Mark all as checked</button><button class="btn danger">Delete form</button>`, { label: 'Variants: primary, secondary, dark, ghost, danger' }).replace('dsx-ex-stage ', 'dsx-ex-stage warm ')}
+    ${ex(`<button class="btn primary">Publish form</button><button class="btn secondary">Preview as tenant</button><button class="btn dark">Use a template</button><button class="btn ghost">Mark all as checked</button><button class="btn danger">Delete form</button>`, { label: 'Variants: primary, secondary, dark, ghost, danger' })}
     ${ex(`<button class="btn primary sm">Small</button><button class="btn primary">Default</button><button class="btn primary lg">Large</button><button class="btn primary">${I('upload', 16)}With icon</button><button class="btn primary" disabled>Disabled</button>`, { label: 'Sizes and states' })}
     <h2>Configurator</h2>
     <div class="dsx-config"><div class="dsx-ex-stage" id="cfg-stage"></div><form id="cfg-btn">
@@ -319,7 +346,7 @@ page({ id: 'resources/tokens', group: 'Resources', title: 'Tokens', keywords: 't
     ${TOKENS ? Object.entries(TOKENS.groups).map(([g, t]) => `<h3>${g}</h3>${table(['Token', 'Value', 'Source', 'Usage'], Object.entries(t).map(([n, v]) => [`<code>${n}</code>`, `<code>${esc(v.value)}</code>`, `<span class="dsx-src ${v.source}">${v.source}</span>`, esc(v.usage)]))}`).join('') : '<p>Loading…</p>'}` });
 page({ id: 'resources/changelog', group: 'Resources', title: 'Changelog', keywords: 'changelog version history',
   render: () => `<p class="dsx-kicker">Resources</p><h1>Changelog</h1>
-    ${table(['Version', 'Date', 'Changes'], [['0.3', '31/12/2026', 'New identity: Addo orange as the one accent, as glass and gradients. Blue removed. Black, anthracite, warm greys and white as the base. Pill buttons, rounder corners, a white glass top bar. New page: Glass & gradients.'], ['0.2', '31/12/2026', 'Published on GitHub. Addo’s logo files, brand orange and ink from the logo. 18 components, 6 patterns, 6 templates from the prototype. AGENTS.md for Claude Code.'], ['0.1', '30/12/2026', 'Foundations only: colours sampled from the brief, type, spacing, radius.']])}` });
+    ${table(['Version', 'Date', 'Changes'], [['0.4', '31/12/2026', 'Package and five web components (<code>&lt;addo-button&gt;</code>, <code>&lt;addo-tag&gt;</code>, <code>&lt;addo-field&gt;</code>, <code>&lt;addo-notice&gt;</code>, <code>&lt;addo-card&gt;</code>), installable from GitHub with npm. Test: 21 of 21 identical to the markup. Cleaner site: no decorative backgrounds; logo page reduced to logo, negative logo and mark.'], ['0.3', '31/12/2026', 'New identity: Addo orange as the one accent, as glass and gradients. Blue removed. Black, anthracite, warm greys and white as the base. Pill buttons, rounder corners, a white glass top bar. New page: Glass & gradients.'], ['0.2', '31/12/2026', 'Published on GitHub. Addo’s logo files, brand orange and ink from the logo. 18 components, 6 patterns, 6 templates from the prototype. AGENTS.md for Claude Code.'], ['0.1', '30/12/2026', 'Foundations only: colours sampled from the brief, type, spacing, radius.']])}` });
 
 /* ---------- Router and chrome ---------- */
 function nav() {
