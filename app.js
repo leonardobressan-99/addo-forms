@@ -93,6 +93,20 @@ const SAMPLE_ACTIVITY = () => [
   ['ok', 'Oliver Berg signed', 'Move-out form', '2 days ago'],
   ['info', 'Lærke Nielsen opened it, not finished', 'Move-out form', '4 days ago']
 ];
+const SAMPLE_SENT = () => [
+  ['Freja Holm', 'freja.holm@example.dk', 'House rules', 'Havnegade 14', 'Signed', '10 min ago'],
+  ['Sofie Lund', 'sofie.lund@example.dk', 'House rules', 'Havnegade 14', 'Waiting', '2 hours ago'],
+  ['Ahmed Hassan', 'ahmed.hassan@example.dk', 'Parking permit', 'Krøyers Plads 2', 'Signed', 'Yesterday'],
+  ['Oliver Berg', 'oliver.berg@example.dk', 'Move-out form', 'Sundholmsvej 8', 'Signed', '2 days ago'],
+  ['Lærke Nielsen', 'laerke.nielsen@example.dk', 'Move-out form', 'Krøyers Plads 2', 'In progress', '4 days ago'],
+  ['Mads Jensen', 'mads.jensen@example.dk', 'House rules', 'Sundholmsvej 8', 'Not opened', '5 days ago'],
+  ['Ida Sørensen', 'ida.sorensen@example.dk', 'Parking permit', 'Havnegade 14', 'Signed', '6 days ago'],
+  ['Emil Larsen', 'emil.larsen@example.dk', 'House rules', 'Krøyers Plads 2', 'Waiting', '1 week ago'],
+  ['Victor Andersen', 'victor.andersen@example.dk', 'Parking permit', 'Sundholmsvej 8', 'Signed', '2 weeks ago'],
+  ['Nora Pedersen', 'nora.pedersen@example.dk', 'Move-out form', 'Havnegade 14', 'Expired', '3 weeks ago']
+].map(([name, email, form, prop, status, when]) => ({ name, email, form, prop, status, when }));
+const STATUS = { Signed: ['ok', 'Signed'], Waiting: ['warn', 'Waiting for a signer'], 'In progress': ['info', 'Stopped halfway'], 'Not opened': ['', 'Not opened yet'], Expired: ['err', 'Link expired'] };
+const ATTENTION = ['In progress', 'Not opened', 'Expired'];
 const TEMPLATES = [
   ['form', 'Move-in', 'Details, meter readings, condition of the home, MitID signatures.', 'move-in'],
   ['inbox', 'Move-out', 'Final readings, keys returned and the account for the deposit.', ''],
@@ -107,11 +121,11 @@ const fresh = () => ({
   title: 'Move-in form', purpose: 'For new tenants: details, meter readings, the condition of the home and signatures.',
   settings: { oneLogin: true, eboks: true, email: true, reminders: true, lang: { da: true, en: true } },
   feat: {}, test: { step: 0, co: false, coTried: false, meter: '4521x', meterErr: false, valOk: false }, tested: false, testFrom: 'publish',
-  send: { email: TENANT.email, stage: -1 }, activity: SAMPLE_ACTIVITY(), quick: { form: 'Move-in form', email: '' }, responses: [], credits: 47, cancelled: false, helpLang: 'en', asked: {},
+  send: { email: TENANT.email, stage: -1 }, activity: SAMPLE_ACTIVITY(), sent: SAMPLE_SENT(), sv: { tab: 'all', group: 'none', form: 'all', q: '' }, quick: { form: 'Move-in form', email: '' }, responses: [], credits: 47, cancelled: false, helpLang: 'en', asked: {},
   task: params.get('task') === '1', t0: null, tEnd: null, tFirst: null, help: 0, focus: null, modal: null
 });
 let S = fresh();
-const SCREENS = ['home', 'overview', 'templates', 'start', 'upload', 'reading', 'editor', 'guided', 'test', 'publish', 'done', 'signer', 'responses', 'integrations', 'plan'];
+const SCREENS = ['home', 'overview', 'sent', 'templates', 'start', 'upload', 'reading', 'editor', 'guided', 'test', 'publish', 'done', 'signer', 'responses', 'integrations', 'plan'];
 
 function jump(screen) {
   // For linked screens (design-system templates and direct links): bring the demo to that point.
@@ -154,16 +168,17 @@ function firstResponse() {
   S.responses = [{ name: TENANT.name, status: 'Signed', doc: on('docgen') ? DOC : null, when: 'Today, just now', eboks: S.settings.eboks }];
   const f = S.forms.find((x) => x.isNew) || S.forms[0]; if (f && f.isNew) { f.signed += 1; f.last = 'Just now'; }
   S.activity.unshift(['ok', `${TENANT.name} signed`, S.title, 'Just now']);
+  S.sent.unshift({ name: TENANT.name, email: TENANT.email, form: S.title, prop: 'Havnegade 14', status: 'Signed', when: 'Just now' });
   S.credits = 46;
 }
 
 /* ---------- Shell ---------- */
-const NAV = { forms: ['overview', 'start', 'upload', 'reading', 'editor', 'guided', 'test', 'publish', 'done', 'responses'], integrations: ['integrations'], plan: ['plan'], templates: ['templates'] };
+const NAV = { forms: ['overview', 'start', 'upload', 'reading', 'editor', 'guided', 'test', 'publish', 'done', 'responses'], integrations: ['integrations'], plan: ['plan'], templates: ['templates'], sent: ['sent'] };
 function topbar() {
   const cur = (k) => (NAV[k].includes(S.screen) ? 'aria-current="page"' : '');
   return `<header class="topbar">
     <a class="brand" href="#" data-a="home" aria-label="Addo Forms, all forms"><span class="mark-tile"><img src="${MARK}" alt=""></span><span>Addo <small>Forms</small></span></a>
-    <nav aria-label="Main"><a href="#" data-a="home" ${cur('forms')}>Forms</a><a href="#" data-a="templates" ${cur('templates')}>Templates</a><a href="#" data-a="integrations" ${cur('integrations')}>Integrations</a><a href="#" data-a="plan" ${cur('plan')}>Plan and credits</a></nav>
+    <nav aria-label="Main"><a href="#" data-a="home" ${cur('forms')}>Forms</a><a href="#" data-a="sent" ${cur('sent')}>Sent</a><a href="#" data-a="templates" ${cur('templates')}>Templates</a><a href="#" data-a="integrations" ${cur('integrations')}>Integrations</a><a href="#" data-a="plan" ${cur('plan')}>Plan and credits</a></nav>
     <div class="tb-right">
       <button class="help-btn" data-a="help">${I('help', 16)}Help</button>
       <button class="icon-btn" aria-label="Notifications" data-a="noop">${I('bell')}</button>
@@ -218,7 +233,7 @@ function formsTable(compact) {
 
 const ACT_TAG = { ok: ['ok', 'Signed'], warn: ['warn', 'Waiting'], info: ['info', 'In progress'] };
 function activityCard() {
-  return `<div class="card"><div class="card-head"><h3>Recent activity</h3></div><ul class="activity">
+  return `<div class="card"><div class="card-head"><h3>Recent activity</h3><button class="link-btn" style="margin:0 0 0 auto" data-a="sent">See everything sent${I('arrowRight', 14)}</button></div><ul class="activity">
     ${S.activity.slice(0, 6).map(([tone, what, form, when]) => `<li><span class="a-dot ${tone}"></span><span class="set-text"><b>${esc(what)}</b><small>${esc(form)}</small></span><span class="tag ${ACT_TAG[tone][0]}">${ACT_TAG[tone][1]}</span><span class="t-caption muted a-when">${when}</span></li>`).join('')}
   </ul></div>`;
 }
@@ -247,7 +262,7 @@ function homeA() {
 function homeB() {
   const t = totals();
   const attn = [];
-  if (t.waiting) attn.push(['users', `${plural(t.waiting, 'person has', 'people have')} not signed yet`, 'They got the link. One reminder usually does it.', 'Remind them', 'remind']);
+  if (t.waiting) attn.push(['users', `${plural(t.waiting, 'person has', 'people have')} not signed yet`, 'They got the link. One reminder usually does it.', 'See who', 'sent-attention']);
   attn.push(['clock', 'Lærke Nielsen stopped halfway, 4 days ago', 'Move-out form. Her answers are saved.', 'Send the link again', 'remind']);
   const draft = S.forms.find((f) => f.status === 'Draft');
   if (draft) attn.push(['edit', `${draft.name} is still a draft`, 'Nobody can fill it in until you publish it.', 'Continue', 'noop']);
@@ -286,6 +301,46 @@ function homeB() {
         </div></div>
       </div>
     </div>
+  </main>`;
+}
+
+/* Everything that was sent, in one list. No folders to file things in:
+   tabs by status (what needs you first), and grouping by form or by property,
+   taken from the answers, so the customer's "folders" make themselves. */
+function sentPage() {
+  const v = S.sv, q = v.q.trim().toLowerCase();
+  const inTab = (r) => v.tab === 'all' || (v.tab === 'attention' ? ATTENTION.includes(r.status) : v.tab === 'waiting' ? r.status === 'Waiting' : r.status === 'Signed');
+  const rows = S.sent.filter((r) => inTab(r) && (v.form === 'all' || r.form === v.form) && (!q || `${r.name} ${r.email} ${r.form} ${r.prop}`.toLowerCase().includes(q)));
+  const count = (t) => S.sent.filter((r) => t === 'all' || (t === 'attention' ? ATTENTION.includes(r.status) : t === 'waiting' ? r.status === 'Waiting' : r.status === 'Signed')).length;
+  const tab = (id, label) => `<button role="tab" aria-selected="${v.tab === id}" data-a="sent-tab" data-k="${id}">${label}<span class="tab-n">${count(id)}</span></button>`;
+  const forms = [...new Set(S.sent.map((r) => r.form))];
+  const act = (r) => r.status === 'Signed' ? `<button class="icon-btn" data-a="download" aria-label="Download the signed PDF" title="Download">${I('download', 16)}</button>`
+    : r.status === 'Expired' ? `<button class="btn sm secondary" data-a="remind">${I('send', 14)}Send again</button>`
+    : `<button class="btn sm secondary" data-a="remind">${I('bell', 14)}Remind</button>`;
+  const row = (r) => `<tr><td><b>${esc(r.name)}</b><br><span class="t-caption muted">${esc(r.email)}</span></td>${v.group === 'form' ? '' : `<td>${esc(r.form)}</td>`}${v.group === 'prop' ? '' : `<td class="muted">${esc(r.prop)}</td>`}
+    <td><span class="tag ${STATUS[r.status][0]} dot">${STATUS[r.status][1]}</span></td><td class="muted" style="white-space:nowrap">${r.when}</td><td style="text-align:right;white-space:nowrap">${act(r)}</td></tr>`;
+  const cols = 6 - (v.group === 'none' ? 0 : 1);
+  let body;
+  if (!rows.length) body = `<tr><td colspan="${cols}" class="muted" style="text-align:center;padding:40px">Nothing here. ${v.tab === 'attention' ? 'Everything is on track.' : 'Try another filter.'}</td></tr>`;
+  else if (v.group === 'none') body = rows.map(row).join('');
+  else {
+    const key = v.group === 'form' ? 'form' : 'prop';
+    const groups = [...new Set(rows.map((r) => r[key]))];
+    body = groups.map((g) => { const gr = rows.filter((r) => r[key] === g), signed = gr.filter((r) => r.status === 'Signed').length;
+      return `<tr class="grp"><td colspan="${cols}"><span class="dest-ico">${I(key === 'form' ? 'form' : 'inbox', 15)}</span><b>${esc(g)}</b><span class="t-caption muted">${gr.length} sent · ${signed} signed</span></td></tr>${gr.map(row).join('')}`; }).join('');
+  }
+  return `<main class="page"><div class="page-head"><div><p class="crumbs">${ORG}</p><h1 class="t-title">Sent</h1></div>
+      <div class="actions"><button class="btn secondary sm" data-a="export">${I('download', 15)}Export</button></div></div>
+    <div class="sent-bar">
+      <div class="tabs" role="tablist" aria-label="Status">${tab('all', 'All')}${tab('attention', 'Needs attention')}${tab('waiting', 'Waiting')}${tab('signed', 'Signed')}</div>
+      <div class="sent-tools">
+        <label class="search"><span class="sr-only">Search</span>${I('search', 16)}<input data-in="sentq" value="${esc(v.q)}" placeholder="Search a name, email or address"></label>
+        <label class="sr-only" for="sent-form">Form</label><select id="sent-form" class="select sm" data-sel="form"><option value="all">All forms</option>${forms.map((f) => `<option ${v.form === f ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select>
+        <div class="segmented" role="group" aria-label="Group by"><button aria-pressed="${v.group === 'none'}" data-a="sent-group" data-k="none">List</button><button aria-pressed="${v.group === 'form'}" data-a="sent-group" data-k="form">By form</button><button aria-pressed="${v.group === 'prop'}" data-a="sent-group" data-k="prop">By property</button></div>
+      </div>
+    </div>
+    <div class="card" style="overflow:auto"><table class="table sent-table"><thead><tr><th>Sent to</th>${v.group === 'form' ? '' : '<th>Form</th>'}${v.group === 'prop' ? '' : '<th>Property</th>'}<th>Status</th><th>Last activity</th><th></th></tr></thead><tbody>${body}</tbody></table></div>
+    <p class="t-caption muted" style="margin-top:12px">Properties come from the answers, so grouping needs no setup. Shared folders for teams are planned for larger organisations.</p>
   </main>`;
 }
 
@@ -713,7 +768,7 @@ function modal() {
 }
 
 /* ---------- Render ---------- */
-const VIEW = { overview, templates: templatesPage, start: upload, upload, reading, editor, guided, test: testScreen, publish, done, responses, integrations, plan };
+const VIEW = { overview, sent: sentPage, templates: templatesPage, start: upload, upload, reading, editor, guided, test: testScreen, publish, done, responses, integrations, plan };
 let last = { screen: null, modal: null };
 function render() {
   const app = $('#app');
@@ -796,9 +851,13 @@ const A = {
   resend: () => toast(`Signed copy sent again to ${TENANT.first}`),
   export: () => toast('Exported 1 answer to Excel'),
   'quick-send': (el) => { S.quick.form = el.dataset.f; S.modal = 'quick-send'; render(); const i = $('#q-to'); if (i) i.focus(); },
-  'quick-go': () => { const to = S.quick.email.trim(); if (!/.+@.+\..+/.test(to)) { toast('Write an email address'); return; } S.modal = null; S.activity.unshift(['info', `Sent to ${to}`, S.quick.form, 'Just now']); const f = S.forms.find((x) => x.name === S.quick.form); if (f) f.waiting += 1; S.quick.email = ''; render(); toast('Sent. You are notified when it is signed'); },
+  'quick-go': () => { const to = S.quick.email.trim(); if (!/.+@.+\..+/.test(to)) { toast('Write an email address'); return; } S.modal = null; S.activity.unshift(['info', `Sent to ${to}`, S.quick.form, 'Just now']); const f = S.forms.find((x) => x.name === S.quick.form); if (f) f.waiting += 1; to.split(',').forEach((e) => S.sent.unshift({ name: e.trim(), email: e.trim(), form: S.quick.form, prop: '–', status: 'Not opened', when: 'Just now' })); S.quick.email = ''; render(); toast('Sent. You are notified when it is signed'); },
   remind: () => toast('Reminder sent'),
   templates: () => go('templates'),
+  sent: () => go('sent'),
+  'sent-tab': (el) => { S.sv.tab = el.dataset.k; render(); },
+  'sent-group': (el) => { S.sv.group = el.dataset.k; render(); },
+  'sent-attention': () => { S.sv.tab = 'attention'; go('sent'); },
   integrations: () => go('integrations'),
   plan: () => go('plan'),
   'cancel-plan': () => { S.modal = 'cancel'; render(); },
@@ -823,8 +882,10 @@ document.addEventListener('input', (e) => {
   if (k === 'label') { S.sections.find((x) => x.id === e.target.dataset.s).fields[+e.target.dataset.f].label = e.target.value; return; }
   if (k === 'send') { S.send.email = e.target.value; return; }
   if (k === 'quick') { S.quick.email = e.target.value; return; }
+  if (k === 'sentq') { S.sv.q = e.target.value; render(); return; }
   S[k] = e.target.value;
 });
+document.addEventListener('change', (e) => { if (e.target.dataset.sel === 'form') { S.sv.form = e.target.value; render(); } });
 document.addEventListener('dragover', (e) => { if (e.target.closest('.upload')) { e.preventDefault(); e.target.closest('.upload').classList.add('over'); } });
 document.addEventListener('drop', (e) => { if (e.target.closest('.upload')) { e.preventDefault(); A.pick(); } });
 setInterval(() => { const t = $('#timer'); if (t && S.t0 && !S.tEnd) t.textContent = mmss(Date.now() - S.t0); }, 1000);

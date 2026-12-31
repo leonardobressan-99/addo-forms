@@ -483,6 +483,23 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .shortcut b { font-size: 14px; font-weight: 600; }
 .shortcut small { color: var(--muted); font: var(--text-caption); }
 
+/* ---------- Sent ---------- */
+.sent-bar { display: flex; gap: var(--space-3); align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: var(--space-4); }
+.sent-tools { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.tabs .tab-n { margin-left: 6px; font-size: 12px; opacity: .6; font-variant-numeric: tabular-nums; }
+.tabs button { transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease); }
+.search { display: flex; gap: 8px; align-items: center; height: 36px; padding: 0 12px; border-radius: var(--radius-pill); background: var(--surface); border: 1px solid rgba(23,23,23,.14); color: var(--muted); width: 270px; transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
+.search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(245, 132, 64, .16); }
+.search input { border: 0; background: none; outline: none; flex: 1; min-width: 0; font: var(--text-body); font-size: 14px; color: var(--ink); }
+.select.sm { height: 36px; width: auto; border-radius: var(--radius-pill); font-size: 14px; padding: 0 36px 0 14px; }
+.sent-table th, .sent-table td { padding-left: var(--space-4); padding-right: var(--space-4); vertical-align: middle; }
+.sent-table tr.grp td { background: var(--surface-2); padding-top: 10px; padding-bottom: 10px; }
+.sent-table tr.grp:hover td { background: var(--surface-2); }
+.sent-table tr.grp td { display: table-cell; }
+.sent-table tr.grp td > * { vertical-align: middle; }
+.sent-table tr.grp .dest-ico { display: inline-grid; width: 28px; height: 28px; border-radius: 9px; background: var(--surface); margin-right: 10px; }
+.sent-table tr.grp .t-caption { margin-left: 10px; }
+
 /* ---------- Motion: screens arrive softly, suggestions leave softly ---------- */
 .screen-in { animation: screen-in 480ms var(--ease) both; }
 @keyframes screen-in { from { opacity: 0; transform: translateY(10px); } }
