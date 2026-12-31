@@ -108,7 +108,7 @@ const fresh = () => ({
   settings: { oneLogin: true, eboks: true, email: true, reminders: true, lang: { da: true, en: true } },
   feat: {}, test: { step: 0, co: false, coTried: false, meter: '4521x', meterErr: false, valOk: false }, tested: false, testFrom: 'publish',
   send: { email: TENANT.email, stage: -1 }, activity: SAMPLE_ACTIVITY(), quick: { form: 'Move-in form', email: '' }, responses: [], credits: 47, cancelled: false, helpLang: 'en', asked: {},
-  task: params.get('task') === '1', t0: null, tEnd: null, tFirst: null, help: 0, focus: null, modal: null, toast: null
+  task: params.get('task') === '1', t0: null, tEnd: null, tFirst: null, help: 0, focus: null, modal: null
 });
 let S = fresh();
 const SCREENS = ['home', 'overview', 'templates', 'start', 'upload', 'reading', 'editor', 'guided', 'test', 'publish', 'done', 'signer', 'responses', 'integrations', 'plan'];
@@ -142,7 +142,14 @@ const why = (s) => (S.source === 'pdf' ? s.why : s.whyNeed);
 const srcShort = () => ({ need: 'an idea', template: 'a template', pdf: 'a PDF' }[S.source]);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 function go(screen) { S.screen = screen; S.focus = null; render(); window.scrollTo(0, 0); }
-function toast(text) { S.toast = text; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { S.toast = null; render(); }, 2600); }
+function toast(text) {
+  // Lives outside the app, so a toast never redraws the page under it.
+  let box = document.querySelector('.toasts');
+  if (!box) { box = document.createElement('div'); box.className = 'toasts'; box.setAttribute('role', 'status'); document.body.appendChild(box); }
+  box.innerHTML = `<div class="toast">${I('check', 16)}${esc(text)}</div>`;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => { const t = box.firstElementChild; if (t) { t.classList.add('out'); setTimeout(() => t.remove(), 280); } }, 2600);
+}
 function firstResponse() {
   S.responses = [{ name: TENANT.name, status: 'Signed', doc: on('docgen') ? DOC : null, when: 'Today, just now', eboks: S.settings.eboks }];
   const f = S.forms.find((x) => x.isNew) || S.forms[0]; if (f && f.isNew) { f.signed += 1; f.last = 'Just now'; }
@@ -315,7 +322,7 @@ function reading() {
     <img class="r-mark" src="${MARK}" alt="">
     <h2 class="t-heading">${S.source === 'pdf' ? 'Turning your PDF into a form' : 'Drafting your form'}</h2>
     <div class="progress brand" style="width:100%"><i style="--p:${Math.min(100, (n / steps.length) * 100)}%"></i></div>
-    <ul>${steps.map((t, i) => `<li class="${i < n ? 'done' : ''}">${i < n ? I('check', 16) : I('clock', 16)}${t}</li>`).join('')}</ul>
+    <ul>${steps.map((t, i) => `<li class="${i < n ? 'done' : ''} ${i === n - 1 ? 'just' : ''}">${i < n ? I('check', 16) : I('clock', 16)}${t}</li>`).join('')}</ul>
     <p class="t-caption muted">Nothing is sent to anyone until you publish.</p>
   </div></main>`;
 }
@@ -568,7 +575,7 @@ function done() {
         <div class="link-box"><label class="sr-only" for="send-to">Tenant’s email</label><input id="send-to" class="input" data-in="send" value="${esc(S.send.email)}" style="font-family:var(--font)"><button class="btn primary" data-a="send">${I('send', 16)}Send</button></div>
         <span class="t-caption muted">They get a short email in Danish or English with the link. <a href="#" data-a="email-preview">Preview the email</a></span></div>`
     : `<div class="send"><h2 class="t-heading">${finished ? `${TENANT.first} has signed` : `Sent to ${esc(S.send.email)}`}</h2>
-        <ol class="timeline">${SEND_STEPS.map((x, i) => `<li class="${i < st ? 'done' : i === st ? 'now' : ''}">${i < st ? I('check', 14, 2.2) : '<i></i>'}<span>${x}</span></li>`).join('')}</ol>
+        <ol class="timeline">${SEND_STEPS.map((x, i) => `<li class="${i < st ? 'done' : i === st ? 'now' : ''} ${i === st - 1 ? 'just' : ''}">${i < st ? I('check', 14, 2.2) : '<i></i>'}<span>${x}</span></li>`).join('')}</ol>
         ${finished ? `<button class="btn primary" data-a="responses" style="justify-self:start">See the signed form${I('arrowRight', 16)}</button>` : `<span class="t-caption muted">Simulated: in real life this takes the tenant a few minutes.</span>`}</div>`;
   return `<main class="page"><div class="live">
     <span class="d-mark">${I('check', 34, 2.2)}</span>
@@ -707,11 +714,24 @@ function modal() {
 
 /* ---------- Render ---------- */
 const VIEW = { overview, templates: templatesPage, start: upload, upload, reading, editor, guided, test: testScreen, publish, done, responses, integrations, plan };
+let last = { screen: null, modal: null };
 function render() {
   const app = $('#app');
   const a = document.activeElement, keep = a && a.dataset && (a.dataset.in || a.dataset.t) ? { sel: a.dataset.in ? `[data-in="${a.dataset.in}"]` : `[data-t="${a.dataset.t}"]`, s: a.selectionStart } : null;
-  app.innerHTML = topbar() + taskbar() + (VIEW[S.screen] || overview)() + modal() + protobar() + (S.toast ? `<div class="toasts"><div class="toast">${I('check', 16)}${esc(S.toast)}</div></div>` : '') + (EMBED ? '' : `<p class="concept-note">Interview concept by Leonardo Bressan. Not made by or affiliated with Addo or Twoday. Names and data are fictional.</p>`);
+  const bars = [...app.querySelectorAll('.progress > i')].map((b) => b.getBoundingClientRect().width / (b.parentElement.getBoundingClientRect().width || 1));
+  app.innerHTML = topbar() + taskbar() + (VIEW[S.screen] || overview)() + modal() + protobar() + (EMBED ? '' : `<p class="concept-note">Interview concept by Leonardo Bressan. Not made by or affiliated with Addo or Twoday. Names and data are fictional.</p>`);
+  // A new screen arrives softly; a redraw of the same screen does not move.
+  if (S.screen !== last.screen) { const m = app.querySelector('main, .editor'); if (m) m.classList.add('screen-in'); }
+  else app.querySelectorAll('.progress > i').forEach((b, k) => { if (bars[k] == null) return; b.style.width = (bars[k] * 100) + '%'; b.getBoundingClientRect(); requestAnimationFrame(() => { b.style.width = ''; }); });
+  const scrim = app.querySelector('.scrim'); if (scrim && S.modal === last.modal) scrim.classList.add('still');
+  last = { screen: S.screen, modal: S.modal };
   if (keep) { const el = app.querySelector(keep.sel); if (el) { el.focus(); try { el.setSelectionRange(keep.s, keep.s); } catch (e) {} } }
+}
+// Let something leave before the state changes, so nothing just vanishes.
+function leave(el, then, ms = 280) {
+  if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) { then(); return; }
+  el.style.maxHeight = el.offsetHeight + 'px'; el.getBoundingClientRect(); el.classList.add('leaving');
+  setTimeout(then, ms);
 }
 
 function runReading() {
@@ -740,17 +760,17 @@ const A = {
   restart: () => { clearTimeout(runSend.t); const v = S.v, task = S.task; S = fresh(); S.v = v; S.task = task; render(); window.scrollTo(0, 0); },
   help: () => { S.help++; S.modal = 'help'; render(); },
   'help-lang': (el) => { S.helpLang = el.dataset.l; render(); },
-  close: () => { S.modal = null; render(); },
+  close: () => { if (!S.modal) return; const sc = $('.scrim'); if (!sc || sc.classList.contains('closing') || matchMedia('(prefers-reduced-motion: reduce)').matches) { S.modal = null; render(); return; } sc.classList.add('closing'); setTimeout(() => { S.modal = null; render(); }, 200); },
   signer: () => { S.modal = 'signer'; render(); },
   focus: (el) => { S.focus = el.dataset.s; render(); const t = $('#sec-' + el.dataset.s); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
   accept: (el) => { const s = S.sections.find((x) => x.id === el.dataset.s); s.accepted = true; S.modal = null; S.focus = null; render(); },
   'accept-all': () => { S.sections.forEach((s) => (s.accepted = true)); render(); },
   edit: (el) => { S.modal = 'edit:' + el.dataset.s; render(); },
-  'toggle-field': (el) => { const s = S.sections.find((x) => x.id === el.dataset.s); s.fields[+el.dataset.f].on = el.checked; render(); },
-  'feat-add': (el) => { const f = FEATURES.find((x) => x.id === el.dataset.f); S.feat[f.id] = 'added'; toast(f.kind === 'Document' ? 'The signed PDF will be created' : 'Check added'); },
-  'feat-no': (el) => { S.feat[el.dataset.f] = 'no'; render(); },
-  'feat-ask': (el) => { S.feat[el.dataset.f] = 'asked'; toast('Noted. We will tell you when it is ready'); },
-  ask: (el) => { S.asked[el.dataset.k] = true; toast('Noted. We will tell you when it is ready'); },
+  'toggle-field': (el) => { const s = S.sections.find((x) => x.id === el.dataset.s); s.fields[+el.dataset.f].on = el.checked; const row = el.closest('.prop-row'); if (row) row.classList.toggle('off', !el.checked); },
+  'feat-add': (el) => { const f = FEATURES.find((x) => x.id === el.dataset.f); leave(el.closest('.feat'), () => { S.feat[f.id] = 'added'; render(); toast(f.kind === 'Document' ? 'The signed PDF will be created' : 'Check added'); }); },
+  'feat-no': (el) => { leave(el.closest('.feat'), () => { S.feat[el.dataset.f] = 'no'; render(); }); },
+  'feat-ask': (el) => { S.feat[el.dataset.f] = 'asked'; render(); toast('Noted. We will tell you when it is ready'); },
+  ask: (el) => { S.asked[el.dataset.k] = true; render(); toast('Noted. We will tell you when it is ready'); },
   'g-next': () => { S.step++; if (S.step > 0 && S.step <= S.sections.length) S.sections[S.step - 2] && (S.sections[S.step - 2].accepted = true); render(); window.scrollTo(0, 0); },
   'g-back': () => { if (S.step === 0) go('overview'); else { S.step--; render(); } },
   'to-test': () => { if (S.v === 'b') S.sections.forEach((s) => (s.accepted = true)); if (!S.sections.every((s) => s.accepted)) return; S.testFrom = 'build'; go('test'); },
@@ -766,8 +786,8 @@ const A = {
   't-restart': () => { S.test = { ...fresh().test, coTried: S.test.coTried, meterCaught: S.test.meterCaught }; render(); },
   'to-publish': () => { if (S.v === 'b') S.sections.forEach((s) => (s.accepted = true)); if (S.sections.every((s) => s.accepted)) go('publish'); },
   'back-build': () => go(S.v === 'a' ? 'editor' : 'guided'),
-  setting: (el) => { S.settings[el.dataset.k] = el.checked; render(); },
-  lang: (el) => { S.settings.lang.en = el.checked; render(); },
+  setting: (el) => { S.settings[el.dataset.k] = el.checked; },
+  lang: (el) => { S.settings.lang.en = el.checked; },
   publish: () => { S.tEnd = Date.now(); S.forms = [liveForm(), ...S.forms.filter((f) => !f.isNew)]; go('done'); },
   send: () => { if (!/.+@.+\..+/.test(S.send.email)) { toast('Write an email address'); return; } runSend(); },
   'email-preview': () => { S.modal = 'email'; render(); },
@@ -776,14 +796,14 @@ const A = {
   resend: () => toast(`Signed copy sent again to ${TENANT.first}`),
   export: () => toast('Exported 1 answer to Excel'),
   'quick-send': (el) => { S.quick.form = el.dataset.f; S.modal = 'quick-send'; render(); const i = $('#q-to'); if (i) i.focus(); },
-  'quick-go': () => { const to = S.quick.email.trim(); if (!/.+@.+\..+/.test(to)) { toast('Write an email address'); return; } S.modal = null; S.activity.unshift(['info', `Sent to ${to}`, S.quick.form, 'Just now']); const f = S.forms.find((x) => x.name === S.quick.form); if (f) f.waiting += 1; S.quick.email = ''; toast('Sent. You are notified when it is signed'); },
+  'quick-go': () => { const to = S.quick.email.trim(); if (!/.+@.+\..+/.test(to)) { toast('Write an email address'); return; } S.modal = null; S.activity.unshift(['info', `Sent to ${to}`, S.quick.form, 'Just now']); const f = S.forms.find((x) => x.name === S.quick.form); if (f) f.waiting += 1; S.quick.email = ''; render(); toast('Sent. You are notified when it is signed'); },
   remind: () => toast('Reminder sent'),
   templates: () => go('templates'),
   integrations: () => go('integrations'),
   plan: () => go('plan'),
   'cancel-plan': () => { S.modal = 'cancel'; render(); },
   'confirm-cancel': () => { S.cancelled = true; S.modal = null; render(); },
-  'undo-cancel': () => { S.cancelled = false; toast('Your plan continues'); },
+  'undo-cancel': () => { S.cancelled = false; render(); toast('Your plan continues'); },
   copy: async () => { try { await navigator.clipboard.writeText(LINK); } catch (e) {} toast('Link copied'); }
 };
 document.addEventListener('click', (e) => {
