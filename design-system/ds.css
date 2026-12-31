@@ -80,12 +80,12 @@ a.dsx-tile:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); }
 .dsx-principle span { color: var(--ink-2); font-size: 14px; line-height: 1.55; }
 
 /* ---------- Hero ---------- */
-.dsx-hero { position: relative; isolation: isolate; overflow: hidden; border-radius: 28px; background: var(--black); color: var(--surface); padding: 56px; min-height: 360px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px; align-items: center; margin-bottom: var(--space-6); }
-.dsx-hero h1 { color: var(--surface); font-size: 52px; }
-.dsx-hero p { color: rgba(255,255,255,.72); font-size: 17px; line-height: 1.6; max-width: 520px; }
-.dsx-hero p b { color: var(--surface); }
-.dsx-hero .dsx-kicker { color: rgba(255,255,255,.6); }
-.dsx-hero-art { position: relative; height: 280px; }
+.dsx-hero { display: grid; grid-template-columns: 1.3fr 1fr; gap: 40px; align-items: center; padding: 24px 0 8px; margin-bottom: var(--space-8); }
+.dsx-hero h1 { font-size: 52px; }
+.dsx-hero p { color: var(--ink-2); font-size: 17px; line-height: 1.6; max-width: 560px; }
+.dsx-hero p b { color: var(--ink); }
+
+.dsx-hero-art { position: relative; height: 240px; }
 .dsx-hero-art img { position: absolute; width: 170px; right: 60px; top: 50%; transform: translateY(-50%); }
 .dsx-stats { display: grid; grid-template-columns: repeat(4, 1fr); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-1); margin: 0 0 24px; overflow: hidden; }
 .dsx-stat { padding: 22px 24px; color: var(--ink); text-decoration: none; border-right: 1px solid var(--line); transition: background var(--dur-fast) var(--ease); }

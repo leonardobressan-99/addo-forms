@@ -45,7 +45,7 @@ const page = (o) => PAGES.push(o);
 page({ id: '', group: 'Get started', title: 'Introduction', keywords: 'home overview about addo forms principles',
   render: () => `<section class="dsx-hero"><div><p class="dsx-kicker">Version ${VERSION} · interview concept</p><h1>Addo Forms Design System</h1>
     <p>One source for how Addo Forms looks, reads and behaves, for design, marketing and engineering. Addo orange is the one accent, as warm glass; everything else is black, anthracite and white. <b>Clear, fair and local.</b></p>
-    <div style="display:flex;gap:10px;margin-top:28px"><a class="btn primary lg" href="../">Open the prototype</a><a class="btn lg" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.2)" href="#/get-started/developers">For developers</a></div></div>
+    <div style="display:flex;gap:10px;margin-top:28px"><a class="btn primary lg" href="../">Open the prototype</a><a class="btn secondary lg" href="#/get-started/developers">For developers</a></div></div>
     <div class="dsx-hero-art"><img src="../assets/brand/addo-mark.svg" alt=""></div></section>
     <div class="dsx-stats">
       <a class="dsx-stat" href="#/foundations/brand"><b>9</b><small>Foundations</small></a>
