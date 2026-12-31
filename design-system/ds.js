@@ -114,13 +114,26 @@ import 'addo-ui';   // registers &lt;addo-button&gt;, &lt;addo-tag&gt;, &lt;addo
 &lt;link rel="stylesheet" href="https://leonardobressan-99.github.io/addo-forms/styles.css" /&gt;
 &lt;script src="https://leonardobressan-99.github.io/addo-forms/ui/addo-ui.js" defer&gt;&lt;/script&gt;</pre>
     <h2>2. Use the components</h2><p>These are the real web components, rendered on this page.</p>
-    ${ex(`<div style="display:grid;gap:18px;width:100%;max-width:560px">
-      <div style="display:flex;gap:10px;flex-wrap:wrap"><addo-button variant="primary" icon="play">Publish form</addo-button><addo-button>Preview as tenant</addo-button><addo-button variant="ghost" size="sm">Mark all as checked</addo-button></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><addo-tag tone="ok" dot>Live</addo-tag><addo-tag tone="ai" icon="spark">AI draft</addo-tag><addo-tag tone="warn" dot>Waiting for co-tenant</addo-tag><addo-tag tone="dark">MitID</addo-tag></div>
-      <addo-field label="Email" type="email" required placeholder="you@example.dk" hint="We send the signed copy here."></addo-field>
-      <addo-notice tone="ai" heading="Built from your PDF.">17 questions, 3 rules and 2 signatures. Check each section.</addo-notice>
-      <addo-card heading="How tenants sign"><p class="muted">One MitID login for the whole form and its signatures.</p><addo-button slot="foot" size="sm">Back</addo-button><addo-button slot="foot" size="sm" variant="primary">Publish form</addo-button></addo-card>
-    </div>`, { label: 'Live web components', col: true })}
+    <h3>Button</h3>
+    ${ex(`<addo-button variant="primary" icon="play">Publish form</addo-button>
+<addo-button>Preview as tenant</addo-button>
+<addo-button variant="dark">Use a template</addo-button>
+<addo-button variant="ghost">Mark all as checked</addo-button>`, { label: '<addo-button>' })}
+    <h3>Tag</h3>
+    ${ex(`<addo-tag tone="ok" dot>Live</addo-tag>
+<addo-tag tone="ai" icon="spark">AI draft</addo-tag>
+<addo-tag tone="warn" dot>Waiting for co-tenant</addo-tag>
+<addo-tag tone="dark">MitID</addo-tag>`, { label: '<addo-tag>' })}
+    <h3>Field</h3>
+    ${ex(`<addo-field label="Email" type="email" required placeholder="you@example.dk" hint="We send the signed copy here."></addo-field>`, { label: '<addo-field>', style: 'display:block' })}
+    <h3>Notice</h3>
+    ${ex(`<addo-notice tone="ai" heading="Built from your PDF.">17 questions, 3 rules and 2 signatures. Check each section.</addo-notice>`, { label: '<addo-notice>', style: 'display:block' })}
+    <h3>Card</h3>
+    ${ex(`<addo-card heading="How tenants sign">
+  <p class="muted">One MitID login for the whole form and its signatures.</p>
+  <addo-button slot="foot" size="sm">Back</addo-button>
+  <addo-button slot="foot" size="sm" variant="primary">Publish form</addo-button>
+</addo-card>`, { label: '<addo-card>', style: 'display:block' })}
     <h3>In React</h3><p>React 19 passes attributes and events to custom elements directly.</p>
     <pre class="dsx-pre">import 'addo-ui';
 
