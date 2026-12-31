@@ -218,7 +218,8 @@ function activityCard() {
 function homeA() {
   const t = totals();
   return `<main class="page"><div class="page-head"><div><p class="crumbs">${ORG}</p><h1 class="t-title">Forms</h1></div></div>
-    <div class="card create-card"><div class="empty" style="padding:48px var(--space-6) 40px">
+    <div class="card create-card"><div class="empty" style="padding:40px var(--space-6) 40px">
+      <div class="empty-art sm"><img src="${MARK}" alt="" width="30" height="30"></div>
       <h2 class="t-display">What do you need people to fill in and sign?</h2>
       <p>Describe it in your own words, or bring the form you use today. Addo sets up the questions, rules and MitID signatures, and you check them.</p>
       ${needBox()}

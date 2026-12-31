@@ -143,6 +143,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .empty { text-align: center; padding: 56px var(--space-6); display: grid; justify-items: center; gap: var(--space-3); border-radius: inherit; }
 .empty .empty-art { width: 76px; height: 76px; border-radius: 24px; background: var(--glass-white); border: 1px solid var(--glass-border); box-shadow: var(--glass-highlight), var(--shadow-2); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); display: grid; place-items: center; margin-bottom: var(--space-2); }
 .empty p { color: var(--ink-2); max-width: 48ch; }
+.empty .empty-art.sm { width: 60px; height: 60px; border-radius: 19px; margin-bottom: var(--space-1); }
 
 /* ---------- Start options ---------- */
 .starts { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); width: 100%; max-width: 900px; margin-top: var(--space-6); text-align: left; }
@@ -408,7 +409,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .stat-row > div { display: grid; gap: 2px; padding: 18px var(--space-4); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-1); }
 .stat-row b { font: var(--text-title); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .stat-row small { color: var(--muted); font: var(--text-caption); }
-.create-card { background: var(--glass-accent-soft); border: 1px solid rgba(238,112,44,.16); box-shadow: var(--glass-highlight), var(--shadow-1); }
+.create-card { background: linear-gradient(135deg, rgba(255, 241, 230, .62) 0%, rgba(253, 220, 194, .34) 100%), var(--surface); border: 1px solid rgba(238,112,44,.16); box-shadow: var(--glass-highlight), var(--shadow-1); }
 .create-b { display: grid; gap: var(--space-3); padding: var(--space-6); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-1); margin-bottom: var(--space-4); }
 .create-b .cb-row { display: flex; gap: var(--space-2); align-items: center; padding: 6px 6px 6px 16px; border-radius: var(--radius-pill); border: 1px solid rgba(23,23,23,.16); transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
 .create-b .cb-row:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(245, 132, 64, .16); }
