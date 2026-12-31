@@ -81,27 +81,33 @@ const FEATURES = [
   { id: 'pay', sec: 'sign', kind: 'Payment', icon: 'card', planned: true, title: 'Collect the deposit before signing', body: 'By card or MobilePay, on the same page as the signature.' }
 ];
 const SAMPLE_FORMS = () => [
-  { name: 'Move-in form', status: 'Live', signed: 23, waiting: 3, last: '10 min ago', top: true },
-  { name: 'Move-out form', status: 'Live', signed: 9, waiting: 1, last: 'Yesterday' },
-  { name: 'Parking permit', status: 'Live', signed: 14, waiting: 0, last: '3 days ago' },
+  { name: 'House rules', status: 'Live', signed: 23, waiting: 3, last: '10 min ago', top: true },
+  { name: 'Parking permit', status: 'Live', signed: 14, waiting: 0, last: 'Yesterday' },
+  { name: 'Move-out form', status: 'Live', signed: 9, waiting: 1, last: '2 days ago' },
   { name: 'Key handover', status: 'Draft', signed: 0, waiting: 0, last: 'Last week' }
 ];
-const SAMPLE_ACTIVITY = [
-  ['ok', 'Jonas Kjær Madsen signed', 'Move-in form', '10 min ago'],
-  ['warn', 'Waiting for Sofie Lund, co-tenant', 'Move-in form', '2 hours ago'],
+const SAMPLE_ACTIVITY = () => [
+  ['ok', 'Freja Holm signed', 'House rules', '10 min ago'],
+  ['warn', 'Waiting for Sofie Lund to sign', 'House rules', '2 hours ago'],
   ['ok', 'Ahmed Hassan signed', 'Parking permit', 'Yesterday'],
-  ['ok', 'Freja Holm signed', 'Move-out form', 'Yesterday'],
+  ['ok', 'Oliver Berg signed', 'Move-out form', '2 days ago'],
   ['info', 'Lærke Nielsen opened it, not finished', 'Move-out form', '4 days ago']
+];
+const TEMPLATES = [
+  ['form', 'Move-in', 'Details, meter readings, condition of the home, MitID signatures.', 'move-in'],
+  ['inbox', 'Move-out', 'Final readings, keys returned and the account for the deposit.', ''],
+  ['sign', 'Employment contract', 'Employee details and the contract, signed with MitID.', ''],
+  ['shield', 'Consent', 'Photo or data consent that people can withdraw later.', '']
 ];
 const CHECK_TEXT = { valDate: 'From today or later', valMeters: 'A number, up to 6 digits' };
 
 const fresh = () => ({
   v: (params.get('v') || 'a').toLowerCase() === 'b' ? 'b' : 'a',
-  screen: 'overview', step: 0, sections: SEED(), forms: [], source: 'pdf', need: '',
+  screen: 'overview', step: 0, sections: SEED(), forms: SAMPLE_FORMS(), source: 'pdf', need: '',
   title: 'Move-in form', purpose: 'For new tenants: details, meter readings, the condition of the home and signatures.',
   settings: { oneLogin: true, eboks: true, email: true, reminders: true, lang: { da: true, en: true } },
   feat: {}, test: { step: 0, co: false, coTried: false, meter: '4521x', meterErr: false, valOk: false }, tested: false, testFrom: 'publish',
-  send: { email: TENANT.email, stage: -1 }, returning: false, activity: [], quick: { form: 'Move-in form', email: '' }, responses: [], credits: 48, cancelled: false, helpLang: 'en', asked: {},
+  send: { email: TENANT.email, stage: -1 }, activity: SAMPLE_ACTIVITY(), quick: { form: 'Move-in form', email: '' }, responses: [], credits: 47, cancelled: false, helpLang: 'en', asked: {},
   task: params.get('task') === '1', t0: null, tEnd: null, tFirst: null, help: 0, focus: null, modal: null, toast: null
 });
 let S = fresh();
@@ -113,8 +119,8 @@ function jump(screen) {
   if (['test', 'publish', 'done', 'signer', 'responses'].includes(screen)) { S.sections.forEach((s) => (s.accepted = true)); S.feat = { valDate: 'added', valMeters: 'added', docgen: 'added' }; }
   if (screen === 'guided') { S.v = 'b'; S.step = 1; }
   if (screen === 'editor') S.v = 'a';
-  if (['done', 'signer', 'responses'].includes(screen)) { S.tested = true; S.t0 = Date.now() - 214000; S.tEnd = Date.now(); S.forms = [liveForm()]; }
-  if (screen === 'home') { seedReturning(); S.screen = 'overview'; return; }
+  if (['done', 'signer', 'responses'].includes(screen)) { S.tested = true; S.t0 = Date.now() - 214000; S.tEnd = Date.now(); S.forms = [liveForm(), ...SAMPLE_FORMS()]; }
+  if (screen === 'home') { S.screen = 'overview'; return; }
   if (screen === 'responses') { S.send.stage = SEND_STEPS.length; firstResponse(); }
   S.screen = screen === 'signer' ? 'done' : screen;
   if (screen === 'signer') S.modal = 'signer';
@@ -131,17 +137,17 @@ const counts = () => {
 const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const liveForm = () => ({ name: S.title, status: 'Live', signed: 0, waiting: 0, last: 'Just now', isNew: true });
 const startTimer = () => { if (!S.t0) S.t0 = Date.now(); };
-const srcLabel = () => (S.source === 'need' ? 'your description' : PDF.name);
-const why = (s) => (S.source === 'need' ? s.whyNeed : s.why);
+const srcLabel = () => ({ need: 'your description', template: 'the Move-in template', pdf: PDF.name }[S.source]);
+const why = (s) => (S.source === 'pdf' ? s.why : s.whyNeed);
+const srcShort = () => ({ need: 'an idea', template: 'a template', pdf: 'a PDF' }[S.source]);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-function seedReturning() { S.returning = true; S.forms = SAMPLE_FORMS(); S.activity = SAMPLE_ACTIVITY.map((x) => [...x]); S.credits = 47; S.screen = 'overview'; }
 function go(screen) { S.screen = screen; S.focus = null; render(); window.scrollTo(0, 0); }
 function toast(text) { S.toast = text; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { S.toast = null; render(); }, 2600); }
 function firstResponse() {
   S.responses = [{ name: TENANT.name, status: 'Signed', doc: on('docgen') ? DOC : null, when: 'Today, just now', eboks: S.settings.eboks }];
   const f = S.forms.find((x) => x.isNew) || S.forms[0]; if (f && f.isNew) { f.signed += 1; f.last = 'Just now'; }
   S.activity.unshift(['ok', `${TENANT.name} signed`, S.title, 'Just now']);
-  S.credits = 47;
+  S.credits = 46;
 }
 
 /* ---------- Shell ---------- */
@@ -173,85 +179,97 @@ function protobar() {
       <button aria-pressed="${S.v === 'a'}" data-a="variant" data-v="a" title="Generate, then edit">A · Generate</button>
       <button aria-pressed="${S.v === 'b'}" data-a="variant" data-v="b" title="Guided, step by step">B · Guided</button>
     </div>
-    <div class="segmented" role="group" aria-label="Customer">
-      <button aria-pressed="${!S.returning}" data-a="account" data-k="new" title="First visit: no forms yet">New customer</button>
-      <button aria-pressed="${S.returning}" data-a="account" data-k="returning" title="Uses Addo Forms every week">Returning</button>
-    </div>
     <button class="btn sm ghost" data-a="restart">${I('refresh', 15)}Restart</button>
     <a class="btn sm ghost" href="design-system/">Design system</a>
   </aside>`;
 }
 
 /* ---------- 1 · Start from the need ---------- */
-function overview() {
-  if (S.forms.length) return homeReturning();
-  return `<main class="page"><div class="page-head"><div><p class="crumbs">${ORG}</p><h1 class="t-title">Forms</h1></div></div>
-    <div class="card"><div class="empty">
-      <div class="empty-art"><img src="${MARK}" alt="" width="40" height="40"></div>
-      <h2 class="t-display">What do you need people to fill in and sign?</h2>
-      <p>Describe it in your own words, or bring the form you use today. Addo sets up the questions, rules and MitID signatures, and you check them.</p>
-      <div class="need">
-        <label class="sr-only" for="need">Describe what you need</label>
-        <textarea id="need" class="textarea" data-in="need" rows="3" placeholder="For example: new tenants fill in their details and meter readings, then sign with MitID">${esc(S.need)}</textarea>
-        <div class="need-foot">
-          <div class="chips" aria-label="Examples"><span class="t-caption muted">Examples</span>${NEED_EXAMPLES.map(([c], i) => `<button class="chip" data-a="example" data-i="${i}">${esc(c)}</button>`).join('')}</div>
-          <button class="btn primary" data-a="build-need">${I('spark', 16)}Create the form</button>
-        </div>
-      </div>
-      <p class="or">or start from</p>
-      <div class="starts">
-        <button class="start" data-a="start-pdf"><span class="s-ico">${I('upload', 20)}</span><h3>Your PDF or Word file</h3><p>We read your document and set up the questions, rules and signatures.</p></button>
-        <button class="start" data-a="noop"><span class="s-ico">${I('template', 20)}</span><h3>A template</h3><p>Move-in, employment contract, consent, onboarding and more.</p></button>
-        <button class="start" data-a="noop"><span class="s-ico">${I('form', 20)}</span><h3>A blank form</h3><p>Build it yourself, question by question.</p></button>
-      </div>
-    </div></div></main>`;
+/* One home, two variants:
+   A  starting point first, then the few numbers that matter and templates
+   B  a dashboard first, with a compact starting point on top */
+function overview() { return S.v === 'b' ? homeB() : homeA(); }
+
+const totals = () => ({ signed: S.forms.reduce((n, f) => n + f.signed, 0), waiting: S.forms.reduce((n, f) => n + f.waiting, 0) });
+function needBox() {
+  return `<div class="need">
+    <label class="sr-only" for="need">Describe what you need</label>
+    <textarea id="need" class="textarea" data-in="need" rows="3" placeholder="For example: new tenants fill in their details and meter readings, then sign with MitID">${esc(S.need)}</textarea>
+    <div class="need-foot">
+      <div class="chips" aria-label="Examples"><span class="t-caption muted">Examples</span>${NEED_EXAMPLES.map(([c], i) => `<button class="chip" data-a="example" data-i="${i}">${esc(c)}</button>`).join('')}</div>
+      <button class="btn primary" data-a="build-need">${I('spark', 16)}Create the form</button>
+    </div>
+  </div>`;
+}
+function formsTable(compact) {
+  return `<div class="card"><div class="card-head"><h3>Your forms</h3><span class="tag" style="margin-left:auto">${S.forms.length}</span></div>
+    <table class="table"><thead><tr><th>Name</th><th>Status</th><th>Signed</th>${compact ? '' : '<th>Waiting</th>'}<th>Last answer</th><th></th></tr></thead><tbody>
+    ${S.forms.map((f) => `<tr><td><b>${esc(f.name)}</b>${f.isNew ? ' <span class="tag info">New</span>' : ''}</td><td><span class="tag ${f.status === 'Live' ? 'ok' : ''} dot">${f.status}</span></td><td>${f.signed}</td>${compact ? '' : `<td>${f.waiting ? `<span class="tag warn">${f.waiting}</span>` : '<span class="muted">0</span>'}</td>`}<td class="muted">${f.last}</td>
+      <td style="text-align:right;white-space:nowrap">${f.status === 'Live' ? `<button class="icon-btn" data-a="quick-send" data-f="${esc(f.name)}" aria-label="Send ${esc(f.name)}" title="Send">${I('send', 16)}</button>` : ''}<button class="btn sm secondary" data-a="${f.isNew ? 'responses' : 'noop'}">Open</button></td></tr>`).join('')}
+    </tbody></table></div>`;
 }
 
-/* The home of a customer who comes back: what needs them, quick actions, how it is going. */
-function homeReturning() {
-  const live = S.forms.filter((f) => f.status === 'Live');
-  const signed = S.forms.reduce((n, f) => n + f.signed, 0), waiting = S.forms.reduce((n, f) => n + f.waiting, 0);
+function homeA() {
+  const t = totals();
+  return `<main class="page"><div class="page-head"><div><p class="crumbs">${ORG}</p><h1 class="t-title">Forms</h1></div></div>
+    <div class="card"><div class="empty" style="padding:48px var(--space-6) 40px">
+      <h2 class="t-display">What do you need people to fill in and sign?</h2>
+      <p>Describe it in your own words, or bring the form you use today. Addo sets up the questions, rules and MitID signatures, and you check them.</p>
+      ${needBox()}
+      <div class="start-links"><span class="t-caption muted">or start from</span>
+        <button class="btn sm secondary" data-a="start-pdf">${I('upload', 15)}Your PDF or Word file</button>
+        <button class="btn sm secondary" data-a="noop">${I('form', 15)}A blank form</button></div>
+    </div></div>
+    <div class="stat-row three">
+      <div><b>${t.signed}</b><small>Signed this month</small></div>
+      <div><b>${t.waiting}</b><small>Waiting for a signature</small></div>
+      <div><b>${S.credits}</b><small>Credits left · renews 1 March</small></div>
+    </div>
+    <div class="sec-head"><h2 class="t-heading">Start from a template</h2><a href="#" data-a="noop" class="t-label">All templates</a></div>
+    <div class="tpls">${TEMPLATES.map(([ic, name, text, act]) => `<button class="tpl" data-a="${act ? 'from-template' : 'noop'}"><span class="dest-ico">${I(ic, 16)}</span><b>${name}</b><small>${text}</small></button>`).join('')}</div>
+    ${formsTable(true)}
+  </main>`;
+}
+
+function homeB() {
+  const t = totals();
   const attn = [];
-  if (waiting) attn.push(['users', `${plural(waiting, 'form is', 'forms are')} waiting for a co-tenant to sign`, 'They got the link but have not signed yet.', 'Remind them', 'remind']);
-  if (S.returning) attn.push(['clock', 'Lærke Nielsen stopped halfway, 4 days ago', 'Move-out form. Her answers are saved.', 'Send the link again', 'remind']);
+  if (t.waiting) attn.push(['users', `${plural(t.waiting, 'person has', 'people have')} not signed yet`, 'They got the link. One reminder usually does it.', 'Remind them', 'remind']);
+  attn.push(['clock', 'Lærke Nielsen stopped halfway, 4 days ago', 'Move-out form. Her answers are saved.', 'Send the link again', 'remind']);
   const draft = S.forms.find((f) => f.status === 'Draft');
   if (draft) attn.push(['edit', `${draft.name} is still a draft`, 'Nobody can fill it in until you publish it.', 'Continue', 'noop']);
-  if (S.credits < 50) attn.push(['coin', `${S.credits} credits left`, 'Renews 1 March 2027. Unused credits move to next year.', 'See plan', 'plan']);
-  const top = S.forms.find((f) => f.top) || live[0];
+  attn.push(['coin', `${S.credits} credits left`, 'Renews 1 March 2027. Unused credits move to next year.', 'See plan', 'plan']);
+  const top = S.forms.find((f) => f.top) || S.forms[0];
   return `<main class="page">
     <div class="page-head"><div><p class="crumbs">${ORG}</p><h1 class="t-title">Welcome back, Mette</h1></div></div>
     <div class="quick-need">
       <span class="qn-ico">${I('spark', 18)}</span>
       <label class="sr-only" for="need">Describe a new form</label>
-      <input id="need" class="qn-input" data-in="need" value="${esc(S.need)}" placeholder="Describe a new form, for example: tenants book a time for the key handover">
+      <input id="need" class="qn-input" data-in="need" value="${esc(S.need)}" placeholder="Describe a new form, for example: new tenants fill in their details and sign with MitID">
       <button class="btn sm ghost" data-a="start-pdf">${I('upload', 15)}Upload a PDF</button>
+      <button class="btn sm ghost" data-a="from-template">${I('template', 15)}Template</button>
       <button class="btn primary sm" data-a="build-need">Create</button>
     </div>
     <div class="stat-row">
-      <div><b>${signed}</b><small>Signed this month</small></div>
-      <div><b>${waiting}</b><small>Waiting for someone</small></div>
-      <div><b>${S.returning ? '5 min' : '–'}</b><small>Typical time to finish</small></div>
+      <div><b>${t.signed}</b><small>Signed this month</small></div>
+      <div><b>${t.waiting}</b><small>Waiting for a signature</small></div>
+      <div><b>5 min</b><small>Typical time to finish</small></div>
       <div><b>${S.credits}</b><small>Credits left</small></div>
     </div>
     <div class="home-grid">
       <div style="display:grid;gap:16px;align-content:start">
-        <div class="card"><div class="card-head"><h3>Your forms</h3><span class="tag" style="margin-left:auto">${S.forms.length}</span></div>
-          <table class="table"><thead><tr><th>Name</th><th>Status</th><th>Signed</th><th>Waiting</th><th>Last answer</th><th></th></tr></thead><tbody>
-          ${S.forms.map((f) => `<tr><td><b>${esc(f.name)}</b>${f.isNew ? ' <span class="tag info">New</span>' : ''}</td><td><span class="tag ${f.status === 'Live' ? 'ok' : ''} dot">${f.status}</span></td><td>${f.signed}</td><td>${f.waiting ? `<span class="tag warn">${f.waiting}</span>` : '<span class="muted">0</span>'}</td><td class="muted">${f.last}</td>
-            <td style="text-align:right;white-space:nowrap">${f.status === 'Live' ? `<button class="icon-btn" data-a="quick-send" data-f="${esc(f.name)}" aria-label="Send ${esc(f.name)}" title="Send">${I('send', 16)}</button>` : ''}<button class="btn sm secondary" data-a="${f.isNew || f.top ? 'responses' : 'noop'}">Open</button></td></tr>`).join('')}
-          </tbody></table></div>
+        ${formsTable(false)}
         <div class="card"><div class="card-head"><h3>Recent activity</h3></div><ul class="activity">
-          ${S.activity.slice(0, 5).map(([tone, what, form, when]) => `<li><span class="a-dot ${tone}"></span><span class="set-text"><b>${esc(what)}</b><small>${esc(form)}</small></span><span class="t-caption muted">${when}</span></li>`).join('') || '<li class="muted">Nothing yet.</li>'}
+          ${S.activity.slice(0, 5).map(([tone, what, form, when]) => `<li><span class="a-dot ${tone}"></span><span class="set-text"><b>${esc(what)}</b><small>${esc(form)}</small></span><span class="t-caption muted">${when}</span></li>`).join('')}
         </ul></div>
       </div>
       <div style="display:grid;gap:16px;align-content:start">
-        <div class="card"><div class="card-head"><h3>Needs you</h3>${attn.length ? `<span class="tag warn" style="margin-left:auto">${attn.length}</span>` : ''}</div><div class="attn">
-          ${attn.length ? attn.map(([ic, a, b, btn, act]) => `<div class="attn-item"><span class="dest-ico">${I(ic, 16)}</span><span class="set-text"><b>${a}</b><small>${b}</small><button class="link-btn" data-a="${act}">${btn}${I('arrowRight', 14)}</button></span></div>`).join('')
-            : `<p class="muted" style="padding:8px 0">Nothing needs you right now.</p>`}
+        <div class="card"><div class="card-head"><h3>Needs you</h3><span class="tag warn" style="margin-left:auto">${attn.length}</span></div><div class="attn">
+          ${attn.map(([ic, a, b, btn, act]) => `<div class="attn-item"><span class="dest-ico">${I(ic, 16)}</span><span class="set-text"><b>${a}</b><small>${b}</small><button class="link-btn" data-a="${act}">${btn}${I('arrowRight', 14)}</button></span></div>`).join('')}
         </div></div>
         <div class="card"><div class="card-head"><h3>Shortcuts</h3></div><div class="shortcuts">
-          ${top ? `<button class="shortcut" data-a="quick-send" data-f="${esc(top.name)}"><span class="dest-ico">${I('send', 16)}</span><b>Send ${esc(top.name.toLowerCase())}</b><small>Your most used form</small></button>` : ''}
-          <button class="shortcut" data-a="copy"><span class="dest-ico">${I('link', 16)}</span><b>Copy a link</b><small>For your move-in email</small></button>
+          <button class="shortcut" data-a="quick-send" data-f="${esc(top.name)}"><span class="dest-ico">${I('send', 16)}</span><b>Send ${esc(top.name.toLowerCase())}</b><small>Your most used form</small></button>
+          <button class="shortcut" data-a="copy"><span class="dest-ico">${I('link', 16)}</span><b>Copy a link</b><small>To paste in an email</small></button>
           <button class="shortcut" data-a="export"><span class="dest-ico">${I('download', 16)}</span><b>Export this month</b><small>All signed answers, Excel</small></button>
           <button class="shortcut" data-a="noop"><span class="dest-ico">${I('template', 16)}</span><b>Templates</b><small>Yours and Addo’s</small></button>
         </div></div>
@@ -273,15 +291,18 @@ function upload() {
 }
 
 const READ_STEPS = { pdf: ['Reading 3 pages', 'Finding questions and answer types', 'Turning “fill in only if…” into rules', 'Setting up MitID signing and e-Boks delivery'],
+  template: ['Opening the Move-in template', 'Adding your properties to the address list', 'Adding rules for co-tenants and pets', 'Setting up MitID signing and e-Boks delivery'],
   need: ['Understanding what you need', 'Choosing questions and answer types', 'Adding rules for co-tenants and pets', 'Setting up MitID signing and e-Boks delivery'] };
 function reading() {
   const steps = READ_STEPS[S.source], n = S.readN || 0;
-  const head = S.source === 'need'
+  const head = S.source === 'template'
+    ? `<div class="file-row" style="width:100%"><span class="f-ico q-ico">${I('template', 18)}</span><span class="f-meta"><b>Move-in template</b><small>Addo template, set up for ${ORG}</small></span></div>`
+    : S.source === 'need'
     ? `<div class="file-row quote" style="width:100%"><span class="f-ico q-ico">${I('chat', 18)}</span><span class="f-meta"><b>“${esc(S.need)}”</b><small>Your description</small></span></div>`
     : `<div class="file-row" style="width:100%"><span class="f-ico">PDF</span><span class="f-meta"><b>${PDF.name}</b><small>${PDF.pages} pages · ${PDF.size}</small></span><span class="tag ai">${I('spark', 13)}Reading</span></div>`;
   return `<main class="page"><div class="reading">${head}
     <img class="r-mark" src="${MARK}" alt="">
-    <h2 class="t-heading">${S.source === 'need' ? 'Drafting your form' : 'Turning your PDF into a form'}</h2>
+    <h2 class="t-heading">${S.source === 'pdf' ? 'Turning your PDF into a form' : 'Drafting your form'}</h2>
     <div class="progress brand" style="width:100%"><i style="--p:${Math.min(100, (n / steps.length) * 100)}%"></i></div>
     <ul>${steps.map((t, i) => `<li class="${i < n ? 'done' : ''}">${i < n ? I('check', 16) : I('clock', 16)}${t}</li>`).join('')}</ul>
     <p class="t-caption muted">Nothing is sent to anyone until you publish.</p>
@@ -544,7 +565,7 @@ function done() {
     <p class="muted">Share the link in your move-in email, or send it to a tenant from here. You are notified when someone signs.</p>
     <div class="link-box"><input class="input" readonly value="${LINK}" aria-label="Link to the form"><button class="btn secondary" data-a="copy">${I('copy', 16)}Copy</button></div>
     ${sendBox}
-    <div class="result"><div><b>${t}</b><small>From ${S.source === 'need' ? 'your idea' : 'PDF'} to live form</small></div><div><b>${c.q}</b><small>Questions, ${c.rules} with rules</small></div><div><b>${S.help}</b><small>Times you needed help</small></div></div>
+    <div class="result"><div><b>${t}</b><small>From ${srcShort()} to live form</small></div><div><b>${c.q}</b><small>Questions, ${c.rules} with rules</small></div><div><b>${S.help}</b><small>Times you needed help</small></div></div>
     <div style="display:flex;gap:8px"><button class="btn secondary" data-a="signer">${I('phone', 16)}See it as a tenant</button><button class="btn ghost" data-a="home">Back to forms</button></div>
   </div></main>`;
 }
@@ -554,7 +575,7 @@ function responses() {
   const first = r.length === 1;
   return `<main class="page"><div class="page-head"><div><p class="crumbs"><a href="#" data-a="home">Forms</a> / ${esc(S.title)}</p><h1 class="t-title" style="display:flex;gap:12px;align-items:center">${esc(S.title)}<span class="tag ok dot">Live</span></h1></div>
       <div class="actions"><button class="btn secondary sm" data-a="copy">${I('link', 15)}Copy link</button><button class="btn secondary sm" data-a="back-build">${I('edit', 15)}Edit</button></div></div>
-    ${first ? `<div class="notice ok" style="margin-bottom:24px">${I('check')}<span><b>Your first signed form.</b> From ${S.source === 'need' ? 'an idea' : 'a PDF'} to a signed move-in report${S.tEnd && S.t0 ? ` in ${mmss(S.tEnd - S.t0)} of your time` : ''}, without calling anyone.</span></div>` : ''}
+    ${first ? `<div class="notice ok" style="margin-bottom:24px">${I('check')}<span><b>Your first signed form.</b> From ${srcShort()} to a signed move-in report${S.tEnd && S.t0 ? ` in ${mmss(S.tEnd - S.t0)} of your time` : ''}, without calling anyone.</span></div>` : ''}
     <div class="resp-grid">
       <div class="card"><div class="card-head"><h3>Signed answers</h3><span class="tag" style="margin-left:auto">${r.length}</span></div>
         ${r.length ? `<table class="table"><thead><tr><th>Tenant</th><th>Status</th><th>Document</th><th>Delivered</th><th></th></tr></thead><tbody>
@@ -699,12 +720,13 @@ const A = {
   home: () => go('overview'),
   noop: () => toast('Not part of this prototype'),
   example: (el) => { S.need = NEED_EXAMPLES[+el.dataset.i][1]; render(); const t = $('#need'); if (t) t.focus(); },
-  'build-need': () => { if (!S.need.trim()) S.need = NEED_EXAMPLES[0][1]; S.source = 'need'; if (S.returning) S.title = 'Move-in form 2027'; startTimer(); runReading(); },
+  'build-need': () => { if (!S.need.trim()) S.need = NEED_EXAMPLES[0][1]; S.source = 'need'; startTimer(); runReading(); },
   start: () => { startTimer(); go('upload'); },
-  'start-pdf': () => { S.source = 'pdf'; if (S.returning) S.title = 'Move-in form 2027'; startTimer(); go('upload'); },
+  'from-template': () => { S.source = 'template'; startTimer(); runReading(); },
+  'start-pdf': () => { S.source = 'pdf'; startTimer(); go('upload'); },
   pick: () => { S.source = 'pdf'; runReading(); },
   variant: (el) => { S.v = el.dataset.v; const u = new URL(location); u.searchParams.set('v', S.v); history.replaceState(null, '', u); if (S.screen === 'editor' || S.screen === 'guided') { S.step = 0; S.screen = S.v === 'a' ? 'editor' : 'guided'; } render(); },
-  restart: () => { clearTimeout(runSend.t); const v = S.v, task = S.task, ret = S.returning; S = fresh(); S.v = v; S.task = task; if (ret) seedReturning(); render(); window.scrollTo(0, 0); },
+  restart: () => { clearTimeout(runSend.t); const v = S.v, task = S.task; S = fresh(); S.v = v; S.task = task; render(); window.scrollTo(0, 0); },
   help: () => { S.help++; S.modal = 'help'; render(); },
   'help-lang': (el) => { S.helpLang = el.dataset.l; render(); },
   close: () => { S.modal = null; render(); },
@@ -745,7 +767,6 @@ const A = {
   'quick-send': (el) => { S.quick.form = el.dataset.f; S.modal = 'quick-send'; render(); const i = $('#q-to'); if (i) i.focus(); },
   'quick-go': () => { const to = S.quick.email.trim(); if (!/.+@.+\..+/.test(to)) { toast('Write an email address'); return; } S.modal = null; S.activity.unshift(['info', `Sent to ${to}`, S.quick.form, 'Just now']); const f = S.forms.find((x) => x.name === S.quick.form); if (f) f.waiting += 1; S.quick.email = ''; toast('Sent. You are notified when it is signed'); },
   remind: () => toast('Reminder sent'),
-  account: (el) => { const v = S.v, task = S.task; S = fresh(); S.v = v; S.task = task; if (el.dataset.k === 'returning') seedReturning(); render(); window.scrollTo(0, 0); },
   integrations: () => go('integrations'),
   plan: () => go('plan'),
   'cancel-plan': () => { S.modal = 'cancel'; render(); },
