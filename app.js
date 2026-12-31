@@ -83,7 +83,7 @@ const FEATURES = [
 const SAMPLE_FORMS = () => [
   { name: 'House rules', status: 'Live', signed: 23, waiting: 3, last: '10 min ago', top: true },
   { name: 'Parking permit', status: 'Live', signed: 14, waiting: 0, last: 'Yesterday' },
-  { name: 'Move-out form', status: 'Live', signed: 9, waiting: 1, last: '2 days ago' },
+  { name: 'Move-out form', status: 'Live', signed: 9, waiting: 2, last: '2 days ago' },
   { name: 'Key handover', status: 'Draft', signed: 0, waiting: 0, last: 'Last week' }
 ];
 const SAMPLE_ACTIVITY = () => [
@@ -121,7 +121,7 @@ const fresh = () => ({
   title: 'Move-in form', purpose: 'For new tenants: details, meter readings, the condition of the home and signatures.',
   settings: { oneLogin: true, eboks: true, email: true, reminders: true, lang: { da: true, en: true } },
   feat: {}, test: { step: 0, co: false, coTried: false, meter: '4521x', meterErr: false, valOk: false }, tested: false, testFrom: 'publish',
-  send: { email: TENANT.email, stage: -1 }, activity: SAMPLE_ACTIVITY(), sent: SAMPLE_SENT(), sv: { tab: 'all', group: 'none', form: 'all', q: '' }, quick: { form: 'Move-in form', email: '' }, responses: [], credits: 47, cancelled: false, helpLang: 'en', asked: {},
+  send: { email: TENANT.email, stage: -1 }, activity: SAMPLE_ACTIVITY(), sent: SAMPLE_SENT(), sv: { tab: 'all', group: 'none', form: 'all', q: '', view: 'folders', by: 'form' }, openForm: null, quick: { form: 'Move-in form', email: '' }, responses: [], credits: 47, cancelled: false, helpLang: 'en', asked: {},
   task: params.get('task') === '1', t0: null, tEnd: null, tFirst: null, help: 0, focus: null, modal: null
 });
 let S = fresh();
@@ -135,7 +135,7 @@ function jump(screen) {
   if (screen === 'editor') S.v = 'a';
   if (['done', 'signer', 'responses'].includes(screen)) { S.tested = true; S.t0 = Date.now() - 214000; S.tEnd = Date.now(); S.forms = [liveForm(), ...SAMPLE_FORMS()]; }
   if (screen === 'home') { S.screen = 'overview'; return; }
-  if (screen === 'responses') { S.send.stage = SEND_STEPS.length; firstResponse(); }
+  if (screen === 'responses') { S.send.stage = SEND_STEPS.length; firstResponse(); S.openForm = S.title; }
   S.screen = screen === 'signer' ? 'done' : screen;
   if (screen === 'signer') S.modal = 'signer';
 }
@@ -173,7 +173,7 @@ function firstResponse() {
 }
 
 /* ---------- Shell ---------- */
-const NAV = { forms: ['overview', 'start', 'upload', 'reading', 'editor', 'guided', 'test', 'publish', 'done', 'responses'], integrations: ['integrations'], plan: ['plan'], templates: ['templates'], sent: ['sent'] };
+const NAV = { forms: ['overview', 'start', 'upload', 'reading', 'editor', 'guided', 'test', 'publish', 'done'], integrations: ['integrations'], plan: ['plan'], templates: ['templates'], sent: ['sent', 'responses'] };
 function topbar() {
   const cur = (k) => (NAV[k].includes(S.screen) ? 'aria-current="page"' : '');
   return `<header class="topbar">
@@ -227,7 +227,7 @@ function formsTable(compact) {
   return `<div class="card"><div class="card-head"><h3>Your forms</h3><span class="tag" style="margin-left:auto">${S.forms.length}</span></div>
     <table class="table"><thead><tr><th>Name</th><th>Status</th><th>Signed</th>${compact ? '' : '<th>Waiting</th>'}<th>Last answer</th><th></th></tr></thead><tbody>
     ${S.forms.map((f) => `<tr><td><b>${esc(f.name)}</b>${f.isNew ? ' <span class="tag info">New</span>' : ''}</td><td><span class="tag ${f.status === 'Live' ? 'ok' : ''} dot">${f.status}</span></td><td>${f.signed}</td>${compact ? '' : `<td>${f.waiting ? `<span class="tag warn">${f.waiting}</span>` : '<span class="muted">0</span>'}</td>`}<td class="muted">${f.last}</td>
-      <td style="text-align:right;white-space:nowrap">${f.status === 'Live' ? `<button class="icon-btn" data-a="quick-send" data-f="${esc(f.name)}" aria-label="Send ${esc(f.name)}" title="Send">${I('send', 16)}</button>` : ''}<button class="btn sm secondary" data-a="${f.isNew ? 'responses' : 'noop'}">Open</button></td></tr>`).join('')}
+      <td style="text-align:right;white-space:nowrap">${f.status === 'Live' ? `<button class="icon-btn" data-a="quick-send" data-f="${esc(f.name)}" aria-label="Send ${esc(f.name)}" title="Send">${I('send', 16)}</button>` : ''}<button class="btn sm secondary" data-a="${f.status === 'Draft' ? 'noop' : 'open-form'}" data-f="${esc(f.name)}">Open</button></td></tr>`).join('')}
     </tbody></table></div>`;
 }
 
@@ -307,8 +307,30 @@ function homeB() {
 /* Everything that was sent, in one list. No folders to file things in:
    tabs by status (what needs you first), and grouping by form or by property,
    taken from the answers, so the customer's "folders" make themselves. */
+function folder(name, sub, act, key, k) {
+  return `<button class="folder" data-a="${act}" data-f="${esc(key)}" style="--i:${k}" aria-label="Open ${esc(name)}">
+    <span class="fd"><span class="fd-back"></span><span class="fd-sheet s1"></span><span class="fd-sheet s2"></span><span class="fd-sheet s3"></span>
+      <span class="fd-front"><span class="fd-ico">${I(act === 'open-form' ? 'form' : 'inbox', 18)}</span></span></span>
+    <b>${esc(name)}</b><small>${sub}</small></button>`;
+}
+function folders() {
+  const v = S.sv, key = v.by === 'form' ? 'form' : 'prop';
+  const names = v.by === 'form' ? [...new Set([...S.forms.filter((f) => f.status === 'Live').map((f) => f.name), ...S.sent.map((r) => r.form)])] : [...new Set(S.sent.map((r) => r.prop).filter((x) => x !== '–'))];
+  return `<div class="folders">${names.map((n, k) => { const rows = S.sent.filter((r) => r[key] === n), sg = rows.filter((r) => r.status === 'Signed').length, wt = rows.length - sg;
+    const fm = v.by === 'form' && S.forms.find((x) => x.name === n), s1 = fm ? fm.signed : sg, w1 = fm ? fm.waiting : wt;
+    return folder(n, `${s1} signed${w1 ? ` · ${w1} open` : ''}`, v.by === 'form' ? 'open-form' : 'open-prop', n, k); }).join('')}</div>`;
+}
 function sentPage() {
   const v = S.sv, q = v.q.trim().toLowerCase();
+  const viewSwitch = `<div class="segmented" role="group" aria-label="View"><button aria-pressed="${v.view === 'folders' && v.by === 'form'}" data-a="sent-view" data-k="form">${I('form', 14)} Folders by form</button><button aria-pressed="${v.view === 'folders' && v.by === 'prop'}" data-a="sent-view" data-k="prop">${I('inbox', 14)} By property</button><button aria-pressed="${v.view === 'list'}" data-a="sent-view" data-k="list">${I('list', 14)} List</button></div>`;
+  if (v.view === 'folders') {
+    const att = S.sent.filter((r) => ATTENTION.includes(r.status)).length;
+    return `<main class="page"><div class="page-head"><div><p class="crumbs">${ORG}</p><h1 class="t-title">Sent</h1></div><div class="actions"><button class="btn secondary sm" data-a="export">${I('download', 15)}Download Excel</button></div></div>
+      <div class="sent-bar">${viewSwitch}${att ? `<button class="link-btn" data-a="sent-attention" style="margin:0">${att} need your attention${I('arrowRight', 14)}</button>` : ''}</div>
+      ${folders()}
+      <p class="t-caption muted" style="margin-top:24px">Folders make themselves: one per form, or one per property taken from the answers. Nothing to file by hand.</p>
+    </main>`;
+  }
   const inTab = (r) => v.tab === 'all' || (v.tab === 'attention' ? ATTENTION.includes(r.status) : v.tab === 'waiting' ? r.status === 'Waiting' : r.status === 'Signed');
   const rows = S.sent.filter((r) => inTab(r) && (v.form === 'all' || r.form === v.form) && (!q || `${r.name} ${r.email} ${r.form} ${r.prop}`.toLowerCase().includes(q)));
   const count = (t) => S.sent.filter((r) => t === 'all' || (t === 'attention' ? ATTENTION.includes(r.status) : t === 'waiting' ? r.status === 'Waiting' : r.status === 'Signed')).length;
@@ -332,11 +354,12 @@ function sentPage() {
   return `<main class="page"><div class="page-head"><div><p class="crumbs">${ORG}</p><h1 class="t-title">Sent</h1></div>
       <div class="actions"><button class="btn secondary sm" data-a="export">${I('download', 15)}Export</button></div></div>
     <div class="sent-bar">
+      ${viewSwitch}
       <div class="tabs" role="tablist" aria-label="Status">${tab('all', 'All')}${tab('attention', 'Needs attention')}${tab('waiting', 'Waiting')}${tab('signed', 'Signed')}</div>
       <div class="sent-tools">
         <label class="search"><span class="sr-only">Search</span>${I('search', 16)}<input data-in="sentq" value="${esc(v.q)}" placeholder="Search a name, email or address"></label>
         <label class="sr-only" for="sent-form">Form</label><select id="sent-form" class="select sm" data-sel="form"><option value="all">All forms</option>${forms.map((f) => `<option ${v.form === f ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select>
-        <div class="segmented" role="group" aria-label="Group by"><button aria-pressed="${v.group === 'none'}" data-a="sent-group" data-k="none">List</button><button aria-pressed="${v.group === 'form'}" data-a="sent-group" data-k="form">By form</button><button aria-pressed="${v.group === 'prop'}" data-a="sent-group" data-k="prop">By property</button></div>
+
       </div>
     </div>
     <div class="card" style="overflow:auto"><table class="table sent-table"><thead><tr><th>Sent to</th>${v.group === 'form' ? '' : '<th>Form</th>'}${v.group === 'prop' ? '' : '<th>Property</th>'}<th>Status</th><th>Last activity</th><th></th></tr></thead><tbody>${body}</tbody></table></div>
@@ -420,7 +443,7 @@ function docOut() {
 function sectionCard(s, i, opts = {}) {
   const ai = !s.accepted;
   return `<section class="f-section" id="sec-${s.id}">
-    <header><span class="num">${i + 1}</span><h3>${esc(s.title)}</h3>${ai ? `<span class="tag ai">${I('spark', 12)}AI draft</span>` : `<span class="tag ok">${I('check', 12)}Checked</span>`}</header>
+    <header><span class="num">${i + 1}</span><h3>${esc(s.title)}</h3>${S.screen === 'editor' ? `<button class="btn sm ghost sec-edit" data-a="edit" data-s="${s.id}">${I('edit', 14)}Change</button>` : ''}${ai ? `<span class="tag ai">${I('spark', 12)}AI draft</span>` : `<span class="tag ok">${I('check', 12)}Checked</span>`}</header>
     ${s.fields.filter((f) => f.on).map((f) => question(f, (ai ? 'ai ' : '') + (S.focus === s.id ? 'focus' : ''))).join('')}
     ${s.id === 'sign' ? docOut() : ''}
     ${opts.noFeatures ? '' : featureBoxes(s.id)}
@@ -448,7 +471,7 @@ function editor() {
           <div class="s-top"><b>${esc(s.title)}</b>${s.accepted ? `<span class="tag ok">${I('check', 12)}Checked</span>` : `<span class="tag ai">To check</span>`}</div>
           <p>${s.fields.filter((f) => f.on).length} ${s.id === 'sign' ? 'signatures' : 'questions'}${s.fields.some((f) => f.rule) ? ' · with rules' : ''}${s.fields.some((f) => f.from) ? ' · MitID fills some in' : ''}${sugg ? ` · ${plural(sugg, 'suggestion', 'suggestions')}` : ''}</p>
           <span class="why">${I('file', 12)}${esc(why(s))}</span>
-          <div class="s-act"><button class="btn sm secondary" data-a="accept" data-s="${s.id}">${I('check', 14)}Looks right</button><button class="btn sm secondary" data-a="edit" data-s="${s.id}">${I('edit', 14)}Change</button></div>
+          <div class="s-act">${s.accepted ? '' : `<button class="btn sm secondary" data-a="accept" data-s="${s.id}">${I('check', 14)}Looks right</button>`}<button class="btn sm ${s.accepted ? 'ghost' : 'secondary'}" data-a="edit" data-s="${s.id}">${I('edit', 14)}Change</button></div>
         </div>`; }).join('')}
       </div>
       <div class="side-foot">
@@ -631,7 +654,7 @@ function done() {
         <span class="t-caption muted">They get a short email in Danish or English with the link. <a href="#" data-a="email-preview">Preview the email</a></span></div>`
     : `<div class="send"><h2 class="t-heading">${finished ? `${TENANT.first} has signed` : `Sent to ${esc(S.send.email)}`}</h2>
         <ol class="timeline">${SEND_STEPS.map((x, i) => `<li class="${i < st ? 'done' : i === st ? 'now' : ''} ${i === st - 1 ? 'just' : ''}">${i < st ? I('check', 14, 2.2) : '<i></i>'}<span>${x}</span></li>`).join('')}</ol>
-        ${finished ? `<button class="btn primary" data-a="responses" style="justify-self:start">See the signed form${I('arrowRight', 16)}</button>` : `<span class="t-caption muted">Simulated: in real life this takes the tenant a few minutes.</span>`}</div>`;
+        ${finished ? `<button class="btn primary" data-a="open-form" data-f="${esc(S.title)}" style="justify-self:start">See the signed form${I('arrowRight', 16)}</button>` : `<span class="t-caption muted">Simulated: in real life this takes the tenant a few minutes.</span>`}</div>`;
   return `<main class="page"><div class="live">
     <span class="d-mark">${I('check', 34, 2.2)}</span>
     <h1 class="t-display">Your form is live</h1>
@@ -643,31 +666,33 @@ function done() {
   </div></main>`;
 }
 
+/* The page of one form. Always reachable: from the home, from Sent and from its folder.
+   Download Excel sits at the top, so it is easy to find the next day. */
 function responses() {
-  const r = S.responses;
-  const first = r.length === 1;
-  return `<main class="page"><div class="page-head"><div><p class="crumbs"><a href="#" data-a="home">Forms</a> / ${esc(S.title)}</p><h1 class="t-title" style="display:flex;gap:12px;align-items:center">${esc(S.title)}<span class="tag ok dot">Live</span></h1></div>
-      <div class="actions"><button class="btn secondary sm" data-a="copy">${I('link', 15)}Copy link</button><button class="btn secondary sm" data-a="back-build">${I('edit', 15)}Edit</button></div></div>
+  const name = S.openForm || S.title, f = S.forms.find((x) => x.name === name) || { name, status: 'Live', signed: 0, waiting: 0 };
+  const rows = S.sent.filter((r) => r.form === name);
+  const signed = f.signed ?? rows.filter((r) => r.status === 'Signed').length, waiting = f.waiting ?? rows.filter((r) => r.status !== 'Signed').length;
+  const first = f.isNew && signed === 1;
+  const act = (r) => r.status === 'Signed'
+    ? `<button class="icon-btn" data-a="download" aria-label="Download the signed PDF" title="Download PDF">${I('download', 16)}</button><button class="icon-btn" data-a="resend" aria-label="Resend the signed copy" title="Resend copy">${I('send', 16)}</button>`
+    : `<button class="btn sm secondary" data-a="remind">${I(r.status === 'Expired' ? 'send' : 'bell', 14)}${r.status === 'Expired' ? 'Send again' : 'Remind'}</button>`;
+  return `<main class="page"><div class="page-head"><div><p class="crumbs"><a href="#" data-a="home">Forms</a> / ${esc(name)}</p><h1 class="t-title" style="display:flex;gap:12px;align-items:center">${esc(name)}<span class="tag ${f.status === 'Live' ? 'ok' : ''} dot">${f.status}</span></h1></div>
+      <div class="actions"><button class="btn secondary sm" data-a="copy">${I('link', 15)}Copy link</button>${f.isNew ? `<button class="btn secondary sm" data-a="back-build">${I('edit', 15)}Edit</button>` : ''}<button class="btn secondary sm" data-a="export">${I('download', 15)}Download Excel</button><button class="btn primary sm" data-a="quick-send" data-f="${esc(name)}">${I('send', 15)}Send</button></div></div>
     ${first ? `<div class="notice ok" style="margin-bottom:24px">${I('check')}<span><b>Your first signed form.</b> From ${srcShort()} to a signed move-in report${S.tEnd && S.t0 ? ` in ${mmss(S.tEnd - S.t0)} of your time` : ''}, without calling anyone.</span></div>` : ''}
+    <div class="stat-row three" style="margin-top:0"><div><b>${signed + waiting}</b><small>Sent this month</small></div><div><b>${signed}</b><small>Signed</small></div><div><b>${waiting}</b><small>Not finished yet</small></div></div>
     <div class="resp-grid">
-      <div class="card"><div class="card-head"><h3>Signed answers</h3><span class="tag" style="margin-left:auto">${r.length}</span></div>
-        ${r.length ? `<table class="table"><thead><tr><th>Tenant</th><th>Status</th><th>Document</th><th>Delivered</th><th></th></tr></thead><tbody>
-        ${r.map((x) => `<tr><td style="white-space:nowrap"><b>${esc(x.name)}</b><br><span class="t-caption muted">${x.when}</span></td><td><span class="tag ok dot">${x.status}</span></td>
-          <td>${x.doc ? `<a href="#" data-a="download" class="doc-link">${I('file', 14)}Report.pdf</a>` : '<span class="muted">Answers only</span>'}</td>
-          <td class="muted" style="white-space:nowrap">${x.eboks ? 'e-Boks, email' : 'Email'}</td>
-          <td style="text-align:right;white-space:nowrap"><button class="icon-btn" data-a="download" aria-label="Download" title="Download">${I('download', 16)}</button><button class="icon-btn" data-a="resend" aria-label="Resend copy" title="Resend copy">${I('send', 16)}</button></td></tr>`).join('')}
-        </tbody></table>` : `<div class="card-pad muted">No answers yet. Send the link to a tenant to get the first one.</div>`}
-        <div class="card-foot" style="justify-content:space-between"><span class="t-caption muted">1 credit used · ${S.credits} left · unused credits move to next year</span><button class="btn sm secondary" data-a="export">${I('download', 14)}Export all to Excel</button></div>
+      <div class="card" style="overflow:auto"><div class="card-head"><h3>Latest</h3><span class="t-caption muted" style="margin-left:auto">All of them are in the Excel file</span></div>
+        ${rows.length ? `<table class="table sent-table"><thead><tr><th>Sent to</th><th>Property</th><th>Status</th><th>Last activity</th><th></th></tr></thead><tbody>
+        ${rows.map((r) => `<tr><td><b>${esc(r.name)}</b><br><span class="t-caption muted">${esc(r.email)}</span></td><td class="muted" style="white-space:nowrap">${esc(r.prop)}</td><td><span class="tag ${STATUS[r.status][0]} dot">${STATUS[r.status][1]}</span></td><td class="muted" style="white-space:nowrap">${r.when}</td><td style="text-align:right;white-space:nowrap">${act(r)}</td></tr>`).join('')}
+        </tbody></table>` : `<div class="card-pad muted">Not sent to anyone yet. Use Send, or copy the link into your own email.</div>`}
+        <div class="card-foot" style="justify-content:space-between"><span class="t-caption muted">1 credit per signed form · ${S.credits} left · unused credits move to next year</span><button class="btn sm secondary" data-a="export">${I('download', 14)}Download Excel</button></div>
       </div>
       <div class="card"><div class="card-head"><h3>Where answers go</h3></div><div class="card-pad" style="display:grid;gap:4px;padding-top:12px">
-        ${[['inbox', 'Your inbox', 'A copy of every signed form', 'On'], ['mail', 'e-Boks for each signer', 'Signed copy, delivered by e-Boks', 'On'], ['download', 'Excel or CSV export', 'Any time, all answers', 'On'],
-           ['plug', 'Your property system', 'Send answers as they arrive', 'Planned'], ['code', 'Webhook or API', 'For your own systems', 'Planned']].map(([ic, a, b, s]) =>
-          `<div class="dest"><span class="dest-ico">${I(ic, 16)}</span><span class="set-text"><b>${a}</b><small>${b}</small></span>${s === 'On' ? `<span class="tag ok">${s}</span>` : `<a href="#" class="tag" data-a="integrations">${s}</a>`}</div>`).join('')}
+        ${[['inbox', 'Your inbox', 'A copy of every signed form', 'On'], ['mail', 'e-Boks for each signer', 'Signed copy, delivered by e-Boks', 'On'], ['download', 'Excel or CSV', 'Any time, from this page', 'On'],
+           ['plug', 'Your property system', 'Send answers as they arrive', 'Planned'], ['code', 'Webhook or API', 'For your own systems', 'Planned']].map(([ic, a, b, st]) =>
+          `<div class="dest"><span class="dest-ico">${I(ic, 16)}</span><span class="set-text"><b>${a}</b><small>${b}</small></span>${st === 'On' ? `<span class="tag ok">${st}</span>` : `<a href="#" class="tag" data-a="integrations">${st}</a>`}</div>`).join('')}
       </div></div>
     </div>
-    <div class="card next"><div class="card-pad" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
-      <span class="dest-ico">${I('users', 18)}</span><span class="set-text" style="flex:1;min-width:260px"><b>Use it across your organisation</b><small>Share it as a template with colleagues, with your brand and shared roles. Planned for larger customers.</small></span>
-      <button class="btn sm secondary" data-a="integrations">See what is planned</button></div></div>
   </main>`;
 }
 
@@ -762,7 +787,7 @@ function modal() {
     return `<div class="scrim" data-a="close" role="dialog" aria-modal="true" aria-label="Change section"><div class="modal" data-stop><div class="m-body">
       <h2>Change “${esc(s.title)}”</h2>
       ${s.fields.map((f, j) => `<div class="prop-row ${f.on ? '' : 'off'}" style="box-shadow:none;background:var(--surface-2)"><label class="check"><input type="checkbox" ${f.on ? 'checked' : ''} data-a="toggle-field" data-s="${s.id}" data-f="${j}"><span class="sr-only">Keep</span></label><input class="input" value="${esc(f.label)}" data-in="label" data-s="${s.id}" data-f="${j}" aria-label="Question"><span class="p-type">${TYPE[f.type]}</span></div>`).join('')}
-    </div><div class="card-foot"><button class="btn secondary" data-a="close">Cancel</button><button class="btn primary" data-a="accept" data-s="${s.id}">Save and mark as checked</button></div></div></div>`;
+    </div><div class="card-foot"><button class="btn secondary" data-a="close">Cancel</button><button class="btn primary" data-a="accept" data-s="${s.id}">${s.accepted ? 'Save changes' : 'Save and mark as checked'}</button></div></div></div>`;
   }
   return '';
 }
@@ -846,10 +871,11 @@ const A = {
   publish: () => { S.tEnd = Date.now(); S.forms = [liveForm(), ...S.forms.filter((f) => !f.isNew)]; go('done'); },
   send: () => { if (!/.+@.+\..+/.test(S.send.email)) { toast('Write an email address'); return; } runSend(); },
   'email-preview': () => { S.modal = 'email'; render(); },
-  responses: () => { if (!S.forms.length) return; go('responses'); },
+  responses: () => { S.openForm = S.title; go('responses'); },
+  'open-form': (el) => { S.openForm = el.dataset.f; const f = el.closest('.folder'); if (f) { f.classList.add('opening'); setTimeout(() => go('responses'), 320); } else go('responses'); },
   download: () => toast('Downloaded Move-in report.pdf'),
   resend: () => toast(`Signed copy sent again to ${TENANT.first}`),
-  export: () => toast('Exported 1 answer to Excel'),
+  export: () => toast('Downloaded as Excel'),
   'quick-send': (el) => { S.quick.form = el.dataset.f; S.modal = 'quick-send'; render(); const i = $('#q-to'); if (i) i.focus(); },
   'quick-go': () => { const to = S.quick.email.trim(); if (!/.+@.+\..+/.test(to)) { toast('Write an email address'); return; } S.modal = null; S.activity.unshift(['info', `Sent to ${to}`, S.quick.form, 'Just now']); const f = S.forms.find((x) => x.name === S.quick.form); if (f) f.waiting += 1; to.split(',').forEach((e) => S.sent.unshift({ name: e.trim(), email: e.trim(), form: S.quick.form, prop: '–', status: 'Not opened', when: 'Just now' })); S.quick.email = ''; render(); toast('Sent. You are notified when it is signed'); },
   remind: () => toast('Reminder sent'),
@@ -857,7 +883,9 @@ const A = {
   sent: () => go('sent'),
   'sent-tab': (el) => { S.sv.tab = el.dataset.k; render(); },
   'sent-group': (el) => { S.sv.group = el.dataset.k; render(); },
-  'sent-attention': () => { S.sv.tab = 'attention'; go('sent'); },
+  'sent-attention': () => { S.sv.tab = 'attention'; S.sv.view = 'list'; go('sent'); },
+  'sent-view': (el) => { const k = el.dataset.k; if (k === 'list') S.sv.view = 'list'; else { S.sv.view = 'folders'; S.sv.by = k; } render(); },
+  'open-prop': (el) => { const f = el.closest('.folder'); const run = () => { S.sv.view = 'list'; S.sv.tab = 'all'; S.sv.q = el.dataset.f; render(); window.scrollTo(0, 0); }; if (f) { f.classList.add('opening'); setTimeout(run, 320); } else run(); },
   integrations: () => go('integrations'),
   plan: () => go('plan'),
   'cancel-plan': () => { S.modal = 'cancel'; render(); },
