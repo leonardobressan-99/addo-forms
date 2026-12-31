@@ -50,8 +50,8 @@ kbd { font: 500 11px/1 var(--font-mono); padding: 4px 6px; border-radius: 6px; b
 .dsx-main code { font: 12.5px var(--font-mono); background: var(--surface-3); padding: 2px 6px; border-radius: 6px; color: var(--ink); }
 .dsx-main a:not(.btn):not(.dsx-tile):not(.dsx-stat) { color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 4px; }
 .dsx-list { margin: 0 0 var(--space-6); padding: 0; list-style: none; display: grid; gap: 10px; max-width: 720px; }
-.dsx-list li { display: flex; gap: var(--space-3); color: var(--ink-2); line-height: 1.55; }
-.dsx-list li::before { content: ""; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--ink); margin-top: 9px; }
+.dsx-list li { position: relative; padding-left: 18px; color: var(--ink-2); line-height: 1.6; }
+.dsx-list li::before { content: ""; position: absolute; left: 2px; top: 10px; width: 5px; height: 5px; border-radius: 50%; background: var(--ink); }
 
 /* ---------- Example ---------- */
 .dsx-ex { background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); margin: 0 0 var(--space-6); overflow: hidden; }
@@ -62,9 +62,18 @@ kbd { font: 500 11px/1 var(--font-mono); padding: 4px 6px; border-radius: 6px; b
 .dsx-ex-bar { display: flex; gap: var(--space-2); align-items: center; padding: 10px 14px 12px 20px; }
 .dsx-ex-bar span { font: var(--text-caption); color: var(--muted); }
 .dsx-ex-bar .btn { margin-left: auto; }
-.dsx-ex pre { margin: 0 12px 12px; padding: 16px 20px; border-radius: var(--radius-md); background: var(--black); color: #E8E6E3; font: 12.5px/1.65 var(--font-mono); overflow: auto; max-height: 440px; }
+.dsx-ex pre { margin: 0 12px 12px; }
 .dsx-ex pre[hidden] { display: none; }
-.dsx-pre { margin: 0 0 var(--space-6); padding: 18px 22px; border-radius: var(--radius-md); background: var(--black); color: #E8E6E3; font: 13px/1.7 var(--font-mono); overflow: auto; white-space: pre; }
+.dsx-pre { margin: 0 0 var(--space-6); }
+/* Code blocks: anthracite, with quiet syntax colours */
+.dsx-ex pre, .dsx-pre { padding: 22px 26px; border-radius: 18px; background: #161718; color: #E6E3DE; font: 13px/1.85 var(--font-mono); overflow: auto; max-height: 460px; white-space: pre; tab-size: 2; }
+.dsx-ex pre code, .dsx-pre code { background: none; padding: 0; font: inherit; color: inherit; }
+.dsx-ex pre .p, .dsx-pre .p { color: #8C8A86; }
+.dsx-ex pre .t, .dsx-pre .t { color: #A9A49C; }
+.dsx-ex pre .a, .dsx-pre .a { color: #E9B48C; }
+.dsx-ex pre .s, .dsx-pre .s { color: #E6E3DE; }
+.dsx-ex pre .k, .dsx-pre .k { color: #E9B48C; }
+.dsx-ex pre .c, .dsx-pre .c { color: #6F6D69; }
 
 /* ---------- Cards and grids ---------- */
 .dsx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-4); margin: 0 0 var(--space-6); }

@@ -23,7 +23,7 @@ function pretty(html) {
     else if (part.startsWith('<')) { out += '\n' + '  '.repeat(Math.max(depth, 0)) + part; if (!/\/>$|^<(input|img|br|hr)\b/i.test(part) && !/^<svg/.test(part)) depth++; }
     else out += part;
   });
-  return out.replace(/\n(\s*)([^<\n]+)\n\s*<\//g, '$2</').replace(/^\n/, '').replace(/(<svg class="icon">…<\/svg>)\n\s*/g, '$1');
+  return out.replace(/(<[a-zA-Z][^>]*>)\n\s*<\//g, '$1</').replace(/(>[^<\n]+)\n\s*<\//g, '$1</').replace(/\n(\s*)([^<\n]+)\n\s*<\//g, '$2</').replace(/^\n/, '').replace(/(<svg class="icon">…<\/svg>)\n\s*/g, '$1');
 }
 let exN = 0;
 const ex = (html, o = {}) => `<div class="dsx-ex"><div class="dsx-ex-stage ${o.col ? 'col' : ''} ${o.white ? 'white' : ''}" ${o.style ? `style="${o.style}"` : ''}>${html}</div>
@@ -37,6 +37,22 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
 function toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.innerHTML = I('check', 16) + esc(t); $('#toasts').appendChild(el); setTimeout(() => el.remove(), 2400); }
 async function copy(text, label = 'Copied') { try { await navigator.clipboard.writeText(text); } catch (e) {} toast(label); }
 const frame = (q, s = 0.62, h = 900) => `<div class="dsx-frame" style="--s:${s}"><div class="dsx-frame-wrap" style="height:${Math.round(h * s)}px"><iframe src="../?embed=1&${q}" loading="lazy" title="Prototype screen" style="height:${h}px"></iframe></div></div>`;
+
+
+/* ---------- Syntax colours for code blocks ---------- */
+function highlight(text) {
+  const re = /(\/\/[^\n]*|(?:^|(?<=\s))#\s[^\n]*|<!--[\s\S]*?-->)|("[^"\n]*"|'[^'\n]*'|`[^`\n]*`)|(<\/?|\/?>)|((?<=<\/?)[a-zA-Z][\w-]*)|([a-zA-Z_:@-][\w:.-]*)(?==)|\b(import|export|from|function|const|let|return|npm|install|run|python3|node)\b/gm;
+  let out = '', last = 0, m;
+  while ((m = re.exec(text))) {
+    out += esc(text.slice(last, m.index));
+    const [all, com, str, punct, tag, attr, kw] = m;
+    const cls = com ? 'c' : str ? 's' : punct ? 'p' : tag ? 't' : attr ? 'a' : kw ? 'k' : '';
+    out += cls ? `<span class="${cls}">${esc(all)}</span>` : esc(all);
+    last = m.index + all.length;
+  }
+  return out + esc(text.slice(last));
+}
+const colourCode = (root) => $$('.dsx-ex pre code, pre.dsx-pre', root).forEach((el) => { if (!el.dataset.hl) { el.innerHTML = highlight(el.textContent); el.dataset.hl = '1'; } });
 
 /* ---------- Pages ---------- */
 const PAGES = [];
@@ -361,6 +377,7 @@ function render() {
   $$('#dsx-nav a').forEach((a) => { if (a.dataset.id === p.id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.title = (p.id ? p.title + ' · ' : '') + 'Addo Forms Design System';
   document.body.classList.remove('dsx-open');
+  colourCode($('#dsx-main'));
   if (p.id === 'components/button') buttonConfig();
   window.scrollTo(0, 0);
 }
