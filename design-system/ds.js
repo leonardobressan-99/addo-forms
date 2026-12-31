@@ -11,7 +11,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const I = (n, s = 18, w = 1.8) => window.icon(n, s, w);
-const VERSION = '0.4';
+const VERSION = '0.5';
 let TOKENS = null;
 
 /* ---------- Helpers ---------- */
@@ -367,7 +367,11 @@ tpl('upload', 'Upload', 'screen=upload', 'Bring the form you use today.');
 tpl('editor', 'Generate, then edit (A)', 'screen=editor', 'The whole form at once, checked beside the review panel.');
 tpl('guided', 'Guided, step by step (B)', 'screen=guided', 'One section at a time.');
 tpl('publish', 'Publish', 'screen=publish', 'Signing, delivery, languages and price on one screen, with the signer’s phone beside it.');
-tpl('live', 'Live', 'screen=done', 'The form is live: the link, and what it took.');
+tpl('test', 'Try it as a tenant', 'screen=test', 'A free test run on the tenant’s phone, with a checklist of what to try: login, rules, checks, signing.');
+tpl('live', 'Live', 'screen=done', 'The form is live: the link, send it to the first tenant, and what it took.');
+tpl('answers', 'First signed answer', 'screen=responses', 'The success moment: the first signed form, its document, and where answers go.');
+tpl('integrations', 'Integrations (planned)', 'screen=integrations', 'What is included and what is planned: property systems, accounting, payments, API.');
+tpl('plan', 'Plan and credits', 'screen=plan', 'Credits, renewal and cancelling in plain sight, with no chat needed.');
 
 /* ---------- Resources ---------- */
 page({ id: 'resources/tokens', group: 'Resources', title: 'Tokens', keywords: 'tokens download json css variables',
@@ -375,7 +379,7 @@ page({ id: 'resources/tokens', group: 'Resources', title: 'Tokens', keywords: 't
     ${TOKENS ? Object.entries(TOKENS.groups).map(([g, t]) => `<h3>${g}</h3>${table(['Token', 'Value', 'Source', 'Usage'], Object.entries(t).map(([n, v]) => [`<code>${n}</code>`, `<code>${esc(v.value)}</code>`, `<span class="dsx-src ${v.source}">${v.source}</span>`, esc(v.usage)]))}`).join('') : '<p>Loading…</p>'}` });
 page({ id: 'resources/changelog', group: 'Resources', title: 'Changelog', keywords: 'changelog version history',
   render: () => `<p class="dsx-kicker">Resources</p><h1>Changelog</h1>
-    ${table(['Version', 'Date', 'Changes'], [['0.4', '31/12/2026', 'Package and five web components (<code>&lt;addo-button&gt;</code>, <code>&lt;addo-tag&gt;</code>, <code>&lt;addo-field&gt;</code>, <code>&lt;addo-notice&gt;</code>, <code>&lt;addo-card&gt;</code>), installable from GitHub with npm. Test: 21 of 21 identical to the markup. Cleaner site: no decorative backgrounds; logo page reduced to logo, negative logo and mark.'], ['0.3', '31/12/2026', 'New identity: Addo orange as the one accent, as glass and gradients. Blue removed. Black, anthracite, warm greys and white as the base. Pill buttons, rounder corners, a white glass top bar. New page: Glass & gradients.'], ['0.2', '31/12/2026', 'Published on GitHub. Addo’s logo files, brand orange and ink from the logo. 18 components, 6 patterns, 6 templates from the prototype. AGENTS.md for Claude Code.'], ['0.1', '30/12/2026', 'Foundations only: colours sampled from the brief, type, spacing, radius.']])}` });
+    ${table(['Version', 'Date', 'Changes'], [['0.5', '31/12/2026', 'The full path from need to first signed form in the prototype: start from a description, features suggested in context (checks, signed PDF; planned integration and payment), try it as a tenant, send it, first answer, integrations, plan and credits, help in Danish or English. New styles: need box, chips, feature suggestion, checklist, timeline.'], ['0.4', '31/12/2026', 'Package and five web components (<code>&lt;addo-button&gt;</code>, <code>&lt;addo-tag&gt;</code>, <code>&lt;addo-field&gt;</code>, <code>&lt;addo-notice&gt;</code>, <code>&lt;addo-card&gt;</code>), installable from GitHub with npm. Test: 21 of 21 identical to the markup. Cleaner site: no decorative backgrounds; logo page reduced to logo, negative logo and mark.'], ['0.3', '31/12/2026', 'New identity: Addo orange as the one accent, as glass and gradients. Blue removed. Black, anthracite, warm greys and white as the base. Pill buttons, rounder corners, a white glass top bar. New page: Glass & gradients.'], ['0.2', '31/12/2026', 'Published on GitHub. Addo’s logo files, brand orange and ink from the logo. 18 components, 6 patterns, 6 templates from the prototype. AGENTS.md for Claude Code.'], ['0.1', '30/12/2026', 'Foundations only: colours sampled from the brief, type, spacing, radius.']])}` });
 
 /* ---------- Router and chrome ---------- */
 function nav() {

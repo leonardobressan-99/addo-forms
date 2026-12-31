@@ -1,8 +1,12 @@
 /* ==========================================================================
-   Addo Forms · prototype: from a PDF to a live form
-   Two variants of the same key task, for a split task test:
-     A  "Generate, then edit"   the AI builds the whole form, you review it
-     B  "Guided, step by step"  the AI proposes one section at a time
+   Addo Forms · prototype: from a business need to the first signed form
+   The whole path the brief asks for:
+     1  Start from the need: describe it, or upload the form you use today
+     2  Build: variant A "Generate, then edit" or B "Guided, step by step",
+        with logic, checks and document generation suggested where they help
+     3  Try it as a tenant before publishing (free, nothing is sent)
+     4  Publish, send it, and see the first signed answer arrive
+   Planned, shown but not built: integrations, API and payments.
    URL: ?v=a|b  ?task=1 (task bar + timer)  ?screen=<id>  ?embed=1 (no prototype bar)
    Everything is simulated in the browser. Names and data are fictional.
    ========================================================================== */
@@ -16,75 +20,121 @@ const params = new URLSearchParams(location.search);
 const EMBED = params.get('embed') === '1';
 const MARK = 'assets/brand/addo-mark.svg';
 
-/* ---------- Demo content: what the AI "reads" in the customer's PDF ---------- */
+/* ---------- Demo content ---------- */
 const PDF = { name: 'Indflytningsrapport_2027.pdf', pages: 3, size: '412 KB' };
 const ORG = 'Havnely Ejendomme';
+const TENANT = { name: 'Jonas Kjær Madsen', first: 'Jonas', email: 'jonas.madsen@example.dk', address: 'Ryesgade 31, 2. th, 2200 København N' };
+const LINK = 'https://forms.addo.dk/havnely/indflytning';
+const DOC = 'Indflytningsrapport_Jonas_Kjaer_Madsen.pdf';
+const NEED_EXAMPLES = [
+  ['Tenants moving in', 'New tenants fill in their details, meter readings and the condition of the home, then sign with MitID'],
+  ['A new employee', 'A new employee shares their details and signs the employment contract'],
+  ['Photo consent', 'Parents give consent for photos of their child at the after-school club']
+];
 const SEED = () => [
-  { id: 'tenant', title: 'About you', why: 'Page 1, “Lejer”. Name and address come from MitID, so the tenant types less.', fields: [
+  { id: 'tenant', title: 'About you',
+    why: 'Page 1, “Lejer”. Name and address come from MitID, so the tenant types less.',
+    whyNeed: 'You asked for the tenant’s details. Name and address come from MitID, so the tenant types less.', fields: [
     { label: 'Full name', type: 'text', from: 'MitID' },
     { label: 'Email', type: 'email' },
     { label: 'Phone', type: 'tel' },
     { label: 'Current address', type: 'text', from: 'MitID' } ] },
-  { id: 'home', title: 'The home', why: 'Page 1, “Lejemålet”. The address is now a list of your properties instead of free text.', fields: [
-    { label: 'Address', type: 'select', options: ['Havnegade 14, 3. tv, 2100 København Ø', 'Krøyers Plads 2, 1. th, 1401 København K', 'Sundholmsvej 8, st., 2300 København S'] },
-    { label: 'Move-in date', type: 'date' },
+  { id: 'home', title: 'The home',
+    why: 'Page 1, “Lejemålet”. The address is now a list of your properties instead of free text.',
+    whyNeed: 'Every move-in needs the address and the date. The address is a list of your properties, not free text.', fields: [
+    { label: 'Address', type: 'select' },
+    { label: 'Move-in date', type: 'date', chk: 'valDate' },
     { label: 'Number of keys received', type: 'number' } ] },
-  { id: 'others', title: 'Who moves in', why: 'Page 2. “Udfyldes kun hvis…” became two rules, so tenants only see what applies to them.', fields: [
+  { id: 'others', title: 'Who moves in',
+    why: 'Page 2. “Udfyldes kun hvis…” became two rules, so tenants only see what applies to them.',
+    whyNeed: 'Move-ins often include a co-tenant or pets. Two rules show those questions only when they apply.', fields: [
     { label: 'Is anyone else moving in with you?', type: 'yesno' },
     { label: 'Co-tenant’s full name', type: 'text', rule: 'Shown if someone else moves in' },
     { label: 'Co-tenant’s email', type: 'email', rule: 'Shown if someone else moves in' },
     { label: 'Do you have pets?', type: 'yesno' },
     { label: 'Which pets?', type: 'text', rule: 'Shown if the tenant has pets' } ] },
-  { id: 'meters', title: 'Meter readings', why: 'Page 2, table “Målerstande”. Each reading asks for a photo, as your PDF does.', fields: [
-    { label: 'Electricity (kWh)', type: 'number', photo: true },
-    { label: 'Water (m³)', type: 'number', photo: true },
-    { label: 'Heating (MWh)', type: 'number', photo: true } ] },
-  { id: 'condition', title: 'Condition of the home', why: 'Page 3. The 14-day rule from your PDF is kept as help text under the question.', fields: [
+  { id: 'meters', title: 'Meter readings',
+    why: 'Page 2, table “Målerstande”. Each reading asks for a photo, as your PDF does.',
+    whyNeed: 'You asked for meter readings. Each one asks for a photo, so there is no argument later.', fields: [
+    { label: 'Electricity (kWh)', type: 'number', photo: true, chk: 'valMeters' },
+    { label: 'Water (m³)', type: 'number', photo: true, chk: 'valMeters' },
+    { label: 'Heating (MWh)', type: 'number', photo: true, chk: 'valMeters' } ] },
+  { id: 'condition', title: 'Condition of the home',
+    why: 'Page 3. The 14-day rule from your PDF is kept as help text under the question.',
+    whyNeed: 'You asked for the condition of the home. The usual 14-day rule for defects is help text under the question.', fields: [
     { label: 'Defects you found', type: 'textarea', hint: 'Describe each room. You have 14 days from moving in to report defects.' },
     { label: 'Photos of the defects', type: 'file' } ] },
-  { id: 'sign', title: 'Signing', why: 'Page 3, two signature lines. Both sign with MitID; a signed copy goes to each signer’s e-Boks.', fields: [
+  { id: 'sign', title: 'Signing',
+    why: 'Page 3, two signature lines. Both sign with MitID; a signed copy goes to each signer’s e-Boks.',
+    whyNeed: 'You asked for a MitID signature. A co-tenant signs too, and a signed copy goes to each signer’s e-Boks.', fields: [
     { label: 'Tenant signs with MitID', type: 'sign' },
     { label: 'Co-tenant signs with MitID', type: 'sign', rule: 'Only if there is a co-tenant' } ] }
 ].map((s) => ({ ...s, accepted: false, fields: s.fields.map((f) => ({ ...f, on: true })) }));
 
+/* Capabilities the product already has, suggested in the section where they help.
+   planned: shown so people know it is coming, not built in this prototype. */
+const FEATURES = [
+  { id: 'valDate', sec: 'home', kind: 'Check', icon: 'shield', title: 'Only allow move-in dates from today', body: 'Catches typos such as 2017 instead of 2027 before the form is signed.' },
+  { id: 'sync', sec: 'home', kind: 'Integration', icon: 'plug', planned: true, title: 'Keep the address list in sync with your property system', body: 'New properties appear in the list by themselves.' },
+  { id: 'valMeters', sec: 'meters', kind: 'Check', icon: 'shield', title: 'Check that each reading is a number', body: 'Up to 6 digits. Tenants see a clear message if they type something else.' },
+  { id: 'docgen', sec: 'sign', kind: 'Document', icon: 'file', title: 'Create the signed move-in report as a PDF', body: 'Built from the answers, with both signatures. Sent to e-Boks and to you.' },
+  { id: 'pay', sec: 'sign', kind: 'Payment', icon: 'card', planned: true, title: 'Collect the deposit before signing', body: 'By card or MobilePay, on the same page as the signature.' }
+];
+const CHECK_TEXT = { valDate: 'From today or later', valMeters: 'A number, up to 6 digits' };
+
 const fresh = () => ({
   v: (params.get('v') || 'a').toLowerCase() === 'b' ? 'b' : 'a',
-  screen: 'overview', step: 0, sections: SEED(), forms: [],
+  screen: 'overview', step: 0, sections: SEED(), forms: [], source: 'pdf', need: '',
   title: 'Move-in form', purpose: 'For new tenants: details, meter readings, the condition of the home and signatures.',
   settings: { oneLogin: true, eboks: true, email: true, reminders: true, lang: { da: true, en: true } },
-  task: params.get('task') === '1', t0: null, tEnd: null, help: 0, focus: null, modal: null, toast: null
+  feat: {}, test: { step: 0, co: false, coTried: false, meter: '4521x', meterErr: false, valOk: false }, tested: false, testFrom: 'publish',
+  send: { email: TENANT.email, stage: -1 }, responses: [], credits: 48, cancelled: false, helpLang: 'en', asked: {},
+  task: params.get('task') === '1', t0: null, tEnd: null, tFirst: null, help: 0, focus: null, modal: null, toast: null
 });
 let S = fresh();
-const SCREENS = ['overview', 'start', 'upload', 'reading', 'editor', 'guided', 'publish', 'done', 'signer'];
+const SCREENS = ['overview', 'start', 'upload', 'reading', 'editor', 'guided', 'test', 'publish', 'done', 'signer', 'responses', 'integrations', 'plan'];
 
 function jump(screen) {
   // For linked screens (design-system templates and direct links): bring the demo to that point.
-  if (['editor', 'guided', 'publish', 'done', 'signer'].includes(screen)) S.screen = S.v === 'a' ? 'editor' : 'guided';
-  if (['publish', 'done', 'signer'].includes(screen)) S.sections.forEach((s) => (s.accepted = true));
+  if (['editor', 'guided', 'test', 'publish', 'done', 'signer', 'responses'].includes(screen)) S.screen = S.v === 'a' ? 'editor' : 'guided';
+  if (['test', 'publish', 'done', 'signer', 'responses'].includes(screen)) { S.sections.forEach((s) => (s.accepted = true)); S.feat = { valDate: 'added', valMeters: 'added', docgen: 'added' }; }
   if (screen === 'guided') { S.v = 'b'; S.step = 1; }
   if (screen === 'editor') S.v = 'a';
-  if (screen === 'done' || screen === 'signer') { S.t0 = Date.now() - 194000; S.tEnd = Date.now(); S.forms = [liveForm()]; }
+  if (['done', 'signer', 'responses'].includes(screen)) { S.tested = true; S.t0 = Date.now() - 214000; S.tEnd = Date.now(); S.forms = [liveForm()]; }
+  if (screen === 'responses') { S.send.stage = SEND_STEPS.length; firstResponse(); }
   S.screen = screen === 'signer' ? 'done' : screen;
   if (screen === 'signer') S.modal = 'signer';
 }
 
 /* ---------- Helpers ---------- */
+const on = (id) => S.feat[id] === 'added';
 const fieldsOn = () => S.sections.flatMap((s) => s.fields.filter((f) => f.on));
 const counts = () => {
   const f = fieldsOn();
-  return { q: f.filter((x) => x.type !== 'sign').length, rules: new Set(f.filter((x) => x.rule).map((x) => x.rule)).size, signs: f.filter((x) => x.type === 'sign').length, mitid: f.filter((x) => x.from).length };
+  return { q: f.filter((x) => x.type !== 'sign').length, rules: new Set(f.filter((x) => x.rule).map((x) => x.rule)).size, signs: f.filter((x) => x.type === 'sign').length,
+    mitid: f.filter((x) => x.from).length, checks: f.filter((x) => x.chk && on(x.chk)).length, docs: on('docgen') ? 1 : 0 };
 };
 const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const liveForm = () => ({ name: S.title, status: 'Live', answers: 0, updated: 'Just now' });
 const startTimer = () => { if (!S.t0) S.t0 = Date.now(); };
+const srcLabel = () => (S.source === 'need' ? 'your description' : PDF.name);
+const why = (s) => (S.source === 'need' ? s.whyNeed : s.why);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 function go(screen) { S.screen = screen; S.focus = null; render(); window.scrollTo(0, 0); }
 function toast(text) { S.toast = text; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { S.toast = null; render(); }, 2600); }
+function firstResponse() {
+  S.responses = [{ name: TENANT.name, status: 'Signed', doc: on('docgen') ? DOC : null, when: 'Today, just now', eboks: S.settings.eboks }];
+  if (S.forms[0]) { S.forms[0].answers = 1; S.forms[0].updated = 'Just now'; }
+  S.credits = 47;
+}
 
 /* ---------- Shell ---------- */
+const NAV = { forms: ['overview', 'start', 'upload', 'reading', 'editor', 'guided', 'test', 'publish', 'done', 'responses'], integrations: ['integrations'], plan: ['plan'] };
 function topbar() {
+  const cur = (k) => (NAV[k].includes(S.screen) ? 'aria-current="page"' : '');
   return `<header class="topbar">
     <a class="brand" href="#" data-a="home" aria-label="Addo Forms, all forms"><span class="mark-tile"><img src="${MARK}" alt=""></span><span>Addo <small>Forms</small></span></a>
-    <nav aria-label="Main"><a href="#" data-a="home" aria-current="page">Forms</a><a href="#" data-a="noop">Signings</a><a href="#" data-a="noop">Templates</a><a href="#" data-a="noop">Settings</a></nav>
+    <nav aria-label="Main"><a href="#" data-a="home" ${cur('forms')}>Forms</a><a href="#" data-a="noop">Templates</a><a href="#" data-a="integrations" ${cur('integrations')}>Integrations</a><a href="#" data-a="plan" ${cur('plan')}>Plan and credits</a></nav>
     <div class="tb-right">
       <button class="help-btn" data-a="help">${I('help', 16)}Help</button>
       <button class="icon-btn" aria-label="Notifications" data-a="noop">${I('bell')}</button>
@@ -96,7 +146,7 @@ function topbar() {
 function taskbar() {
   if (!S.task || EMBED) return '';
   const t = S.tEnd ? mmss(S.tEnd - S.t0) : S.t0 ? mmss(Date.now() - S.t0) : '0:00';
-  return `<div class="taskbar" role="note"><b>Your task</b><span>You manage rentals at ${ORG}. Turn your move-in PDF into a form that new tenants can fill in and sign, and publish it.</span><span class="tag ${S.tEnd ? 'ok' : 'info'}" id="timer">${S.tEnd ? 'Done in ' + t : t}</span></div>`;
+  return `<div class="taskbar" role="note"><b>Your task</b><span>You manage rentals at ${ORG}. Make a form that new tenants fill in and sign when they move in, and publish it.</span><span class="tag ${S.tEnd ? 'ok' : 'info'}" id="timer">${S.tEnd ? 'Done in ' + t : t}</span></div>`;
 }
 
 function protobar() {
@@ -112,23 +162,32 @@ function protobar() {
   </aside>`;
 }
 
-/* ---------- Screens ---------- */
+/* ---------- 1 · Start from the need ---------- */
 function overview() {
   if (S.forms.length) {
-    return `<main class="page"><div class="page-head"><div><p class="crumbs">${ORG}</p><h1 class="t-title">Forms</h1></div><div class="actions"><button class="btn primary" data-a="start">${I('plus', 16)}New form</button></div></div>
-      <div class="card"><table class="table"><thead><tr><th>Name</th><th>Status</th><th>Answers</th><th>Updated</th><th></th></tr></thead><tbody>
-      ${S.forms.map((f) => `<tr><td><b>${esc(f.name)}</b></td><td><span class="tag ok dot">${f.status}</span></td><td>${f.answers}</td><td class="muted">${f.updated}</td><td><button class="btn sm ghost" data-a="signer">${I('eye', 15)}Preview</button></td></tr>`).join('')}
+    return `<main class="page"><div class="page-head"><div><p class="crumbs">${ORG}</p><h1 class="t-title">Forms</h1></div><div class="actions"><button class="btn primary" data-a="restart">${I('plus', 16)}New form</button></div></div>
+      <div class="card"><table class="table"><thead><tr><th>Name</th><th>Status</th><th>Signed answers</th><th>Updated</th><th></th></tr></thead><tbody>
+      ${S.forms.map((f) => `<tr><td><b>${esc(f.name)}</b></td><td><span class="tag ok dot">${f.status}</span></td><td>${f.answers}</td><td class="muted">${f.updated}</td><td style="text-align:right"><button class="btn sm secondary" data-a="responses">Open${I('arrowRight', 15)}</button></td></tr>`).join('')}
       </tbody></table></div></main>`;
   }
   return `<main class="page"><div class="page-head"><div><p class="crumbs">${ORG}</p><h1 class="t-title">Forms</h1></div></div>
     <div class="card"><div class="empty">
       <div class="empty-art"><img src="${MARK}" alt="" width="40" height="40"></div>
-      <h2 class="t-display">Ready to get started?</h2>
-      <p>Most teams start from a form they already use. Upload it and Addo turns it into a form people can fill in and sign with MitID.</p>
+      <h2 class="t-display">What do you need people to fill in and sign?</h2>
+      <p>Describe it in your own words, or bring the form you use today. Addo sets up the questions, rules and MitID signatures, and you check them.</p>
+      <div class="need">
+        <label class="sr-only" for="need">Describe what you need</label>
+        <textarea id="need" class="textarea" data-in="need" rows="3" placeholder="For example: new tenants fill in their details and meter readings, then sign with MitID">${esc(S.need)}</textarea>
+        <div class="need-foot">
+          <div class="chips" aria-label="Examples"><span class="t-caption muted">Examples</span>${NEED_EXAMPLES.map(([c], i) => `<button class="chip" data-a="example" data-i="${i}">${esc(c)}</button>`).join('')}</div>
+          <button class="btn primary" data-a="build-need">${I('spark', 16)}Create the form</button>
+        </div>
+      </div>
+      <p class="or">or start from</p>
       <div class="starts">
-        <button class="start featured" data-a="start-pdf"><span class="tag ai">Fastest</span><span class="s-ico">${I('upload', 20)}</span><h3>Start from your PDF or Word file</h3><p>We read your document and set up the questions, rules and signatures.</p></button>
-        <button class="start" data-a="noop"><span class="s-ico">${I('template', 20)}</span><h3>Use a template</h3><p>Move-in, employment contract, consent, onboarding and more.</p></button>
-        <button class="start" data-a="noop"><span class="s-ico">${I('form', 20)}</span><h3>Start blank</h3><p>Build the form yourself, question by question.</p></button>
+        <button class="start" data-a="start-pdf"><span class="s-ico">${I('upload', 20)}</span><h3>Your PDF or Word file</h3><p>We read your document and set up the questions, rules and signatures.</p></button>
+        <button class="start" data-a="noop"><span class="s-ico">${I('template', 20)}</span><h3>A template</h3><p>Move-in, employment contract, consent, onboarding and more.</p></button>
+        <button class="start" data-a="noop"><span class="s-ico">${I('form', 20)}</span><h3>A blank form</h3><p>Build it yourself, question by question.</p></button>
       </div>
     </div></div></main>`;
 }
@@ -145,19 +204,23 @@ function upload() {
   </main>`;
 }
 
-const READ_STEPS = ['Reading 3 pages', 'Finding questions and answer types', 'Turning “fill in only if…” into rules', 'Setting up MitID signing and e-Boks delivery'];
+const READ_STEPS = { pdf: ['Reading 3 pages', 'Finding questions and answer types', 'Turning “fill in only if…” into rules', 'Setting up MitID signing and e-Boks delivery'],
+  need: ['Understanding what you need', 'Choosing questions and answer types', 'Adding rules for co-tenants and pets', 'Setting up MitID signing and e-Boks delivery'] };
 function reading() {
-  const n = S.readN || 0;
-  return `<main class="page"><div class="reading">
-    <div class="file-row" style="width:100%"><span class="f-ico">PDF</span><span class="f-meta"><b>${PDF.name}</b><small>${PDF.pages} pages · ${PDF.size}</small></span><span class="tag ai">${I('spark', 13)}Reading</span></div>
+  const steps = READ_STEPS[S.source], n = S.readN || 0;
+  const head = S.source === 'need'
+    ? `<div class="file-row quote" style="width:100%"><span class="f-ico q-ico">${I('chat', 18)}</span><span class="f-meta"><b>“${esc(S.need)}”</b><small>Your description</small></span></div>`
+    : `<div class="file-row" style="width:100%"><span class="f-ico">PDF</span><span class="f-meta"><b>${PDF.name}</b><small>${PDF.pages} pages · ${PDF.size}</small></span><span class="tag ai">${I('spark', 13)}Reading</span></div>`;
+  return `<main class="page"><div class="reading">${head}
     <img class="r-mark" src="${MARK}" alt="">
-    <h2 class="t-heading">Turning your PDF into a form</h2>
-    <div class="progress brand" style="width:100%"><i style="--p:${Math.min(100, (n / READ_STEPS.length) * 100)}%"></i></div>
-    <ul>${READ_STEPS.map((t, i) => `<li class="${i < n ? 'done' : ''}">${i < n ? I('check', 16) : I('clock', 16)}${t}</li>`).join('')}</ul>
+    <h2 class="t-heading">${S.source === 'need' ? 'Drafting your form' : 'Turning your PDF into a form'}</h2>
+    <div class="progress brand" style="width:100%"><i style="--p:${Math.min(100, (n / steps.length) * 100)}%"></i></div>
+    <ul>${steps.map((t, i) => `<li class="${i < n ? 'done' : ''}">${i < n ? I('check', 16) : I('clock', 16)}${t}</li>`).join('')}</ul>
     <p class="t-caption muted">Nothing is sent to anyone until you publish.</p>
   </div></main>`;
 }
 
+/* ---------- 2 · Build, with features where they help ---------- */
 function control(f) {
   const dis = 'disabled tabindex="-1"';
   switch (f.type) {
@@ -170,47 +233,66 @@ function control(f) {
     default: return `<input class="input" ${dis} placeholder="${f.from ? 'Filled in from MitID' : ''}">`;
   }
 }
-function question(f, sec, cls = '') {
+function question(f, cls = '') {
+  const chk = f.chk && on(f.chk);
   return `<div class="q ${cls}">
     <span class="field-label">${esc(f.label)}</span>
     ${control(f)}
     ${f.hint ? `<span class="t-caption muted">${esc(f.hint)}</span>` : ''}
-    ${(f.from || f.rule || f.photo) ? `<span class="q-meta">${f.from ? `<span class="tag">${I('id', 12)}From ${f.from}</span>` : ''}${f.photo ? `<span class="tag">${I('upload', 12)}Photo</span>` : ''}${f.rule ? `<span class="rule">${I('branch', 13)}${esc(f.rule)}</span>` : ''}</span>` : ''}
+    ${(f.from || f.rule || f.photo || chk) ? `<span class="q-meta">${f.from ? `<span class="tag">${I('id', 12)}From ${f.from}</span>` : ''}${f.photo ? `<span class="tag">${I('upload', 12)}Photo</span>` : ''}${chk ? `<span class="tag">${I('shield', 12)}Check: ${CHECK_TEXT[f.chk]}</span>` : ''}${f.rule ? `<span class="rule">${I('branch', 13)}${esc(f.rule)}</span>` : ''}</span>` : ''}
   </div>`;
 }
-function sectionCard(s, i) {
+function featureBoxes(sec) {
+  return FEATURES.filter((x) => x.sec === sec && S.feat[x.id] !== 'no' && S.feat[x.id] !== 'added').map((x) => `
+    <div class="feat ${x.planned ? 'planned' : ''}">
+      <span class="feat-ico">${I(x.icon, 16)}</span>
+      <span class="feat-text"><span class="feat-kind">${x.planned ? 'Planned' : 'Suggested'} · ${x.kind}</span><b>${esc(x.title)}</b><small>${esc(x.body)}</small></span>
+      <span class="feat-act">${x.planned
+        ? (S.feat[x.id] === 'asked' ? `<span class="t-caption muted">We will tell you when it is ready</span>` : `<button class="btn sm secondary" data-a="feat-ask" data-f="${x.id}">Tell me when ready</button>`)
+        : `<button class="btn sm secondary" data-a="feat-add" data-f="${x.id}">${I('plus', 14)}Add</button><button class="btn sm ghost" data-a="feat-no" data-f="${x.id}">Not now</button>`}</span>
+    </div>`).join('');
+}
+function docOut() {
+  return on('docgen') ? `<div class="doc-out"><span class="f-ico">PDF</span><span class="f-meta"><b>Creates the signed move-in report</b><small>From the answers, with every signature · sent to e-Boks and to you</small></span><span class="tag">${I('file', 12)}Document</span></div>` : '';
+}
+function sectionCard(s, i, opts = {}) {
   const ai = !s.accepted;
   return `<section class="f-section" id="sec-${s.id}">
     <header><span class="num">${i + 1}</span><h3>${esc(s.title)}</h3>${ai ? `<span class="tag ai">${I('spark', 12)}AI draft</span>` : `<span class="tag ok">${I('check', 12)}Checked</span>`}</header>
-    ${s.fields.filter((f) => f.on).map((f) => question(f, s, (ai ? 'ai ' : '') + (S.focus === s.id ? 'focus' : ''))).join('')}
+    ${s.fields.filter((f) => f.on).map((f) => question(f, (ai ? 'ai ' : '') + (S.focus === s.id ? 'focus' : ''))).join('')}
+    ${s.id === 'sign' ? docOut() : ''}
+    ${opts.noFeatures ? '' : featureBoxes(s.id)}
   </section>`;
+}
+function builtLine(c) {
+  return `${c.q} questions, ${plural(c.rules, 'rule', 'rules')}${c.checks ? `, ${plural(c.checks, 'check', 'checks')}` : ''} and ${plural(c.signs, 'signature', 'signatures')}${c.docs ? ', plus a signed PDF' : ''}`;
 }
 
 function editor() {
   const done = S.sections.filter((s) => s.accepted).length, all = S.sections.length, c = counts();
   return `<div class="editor">
     <main class="editor-main">
-      <div class="page-head" style="max-width:680px;margin:0 auto 24px"><div><p class="crumbs"><a href="#" data-a="home">Forms</a> / ${esc(S.title)}</p><h1 class="t-title">${esc(S.title)}</h1></div><div class="actions"><button class="btn secondary sm" data-a="signer">${I('eye', 15)}Preview as tenant</button></div></div>
+      <div class="page-head" style="max-width:680px;margin:0 auto 24px"><div><p class="crumbs"><a href="#" data-a="home">Forms</a> / ${esc(S.title)}</p><h1 class="t-title">${esc(S.title)}</h1></div><div class="actions"><button class="btn secondary sm" data-a="test">${I('phone', 15)}Try it as a tenant</button></div></div>
       <div class="canvas">
-        <div class="notice ai">${I('spark')}<span><b>Built from ${PDF.name}.</b> ${c.q} questions, ${c.rules} rules and ${c.signs} signatures. Check each section on the right; nothing is live until you publish.</span></div>
-        ${S.sections.map(sectionCard).join('')}
+        <div class="notice ai">${I('spark')}<span><b>Built from ${esc(srcLabel())}.</b> ${builtLine(c)}. Check each section on the right; nothing is live until you publish.</span></div>
+        ${S.sections.map((s, i) => sectionCard(s, i)).join('')}
       </div>
     </main>
     <aside class="editor-side" aria-label="Review">
       <div class="side-head"><div style="display:flex;align-items:center"><h2 class="t-heading">Check what we built</h2><span class="tag ${done === all ? 'ok' : 'ai'}" style="margin-left:auto">${done} of ${all}</span></div>
         <div class="progress"><i style="--p:${(done / all) * 100}%"></i></div></div>
       <div class="side-body">
-        ${S.sections.map((s) => `<div class="sugg ${s.accepted ? 'accepted' : ''}" data-a="focus" data-s="${s.id}">
+        ${S.sections.map((s) => { const sugg = FEATURES.filter((x) => x.sec === s.id && !x.planned && !S.feat[x.id]).length; return `<div class="sugg ${s.accepted ? 'accepted' : ''}" data-a="focus" data-s="${s.id}">
           <div class="s-top"><b>${esc(s.title)}</b>${s.accepted ? `<span class="tag ok">${I('check', 12)}Checked</span>` : `<span class="tag ai">To check</span>`}</div>
-          <p>${s.fields.filter((f) => f.on).length} ${s.id === 'sign' ? 'signatures' : 'questions'}${s.fields.some((f) => f.rule) ? ' · with rules' : ''}${s.fields.some((f) => f.from) ? ' · MitID fills some in' : ''}</p>
-          <span class="why">${I('file', 12)}${esc(s.why)}</span>
+          <p>${s.fields.filter((f) => f.on).length} ${s.id === 'sign' ? 'signatures' : 'questions'}${s.fields.some((f) => f.rule) ? ' · with rules' : ''}${s.fields.some((f) => f.from) ? ' · MitID fills some in' : ''}${sugg ? ` · ${plural(sugg, 'suggestion', 'suggestions')}` : ''}</p>
+          <span class="why">${I('file', 12)}${esc(why(s))}</span>
           <div class="s-act"><button class="btn sm secondary" data-a="accept" data-s="${s.id}">${I('check', 14)}Looks right</button><button class="btn sm secondary" data-a="edit" data-s="${s.id}">${I('edit', 14)}Change</button></div>
-        </div>`).join('')}
+        </div>`; }).join('')}
       </div>
       <div class="side-foot">
         ${done < all ? `<button class="btn ghost sm" data-a="accept-all">Mark all as checked</button>` : ''}
-        <button class="btn ${done === all ? 'primary' : 'secondary'} block" data-a="to-publish" ${done === all ? '' : 'aria-disabled="true"'}>Continue to publish${I('arrowRight', 16)}</button>
-        ${done < all ? `<span class="t-caption muted" style="text-align:center">Check every section to continue</span>` : ''}
+        <button class="btn ${done === all ? 'primary' : 'secondary'} block" data-a="to-test" ${done === all ? '' : 'aria-disabled="true"'}>Try it as a tenant${I('arrowRight', 16)}</button>
+        ${done < all ? `<span class="t-caption muted" style="text-align:center">Check every section to continue</span>` : `<button class="btn ghost sm" data-a="to-publish">Skip the test and publish</button>`}
       </div>
     </aside>
   </div>`;
@@ -219,10 +301,10 @@ function editor() {
 function guided() {
   const steps = ['Purpose', ...S.sections.map((s) => s.title), 'Review'];
   const n = S.step, last = steps.length - 1;
-  const stepper = `<ol class="stepper" aria-label="Progress">${steps.map((t, i) => `<li class="${i < n ? 'done' : i === n ? 'current' : ''}" ${i === n ? 'aria-current="step"' : ''}><span>${i === 0 || i === last ? t : esc(t)}</span></li>`).join('')}</ol>`;
+  const stepper = `<ol class="stepper" aria-label="Progress">${steps.map((t, i) => `<li class="${i < n ? 'done' : i === n ? 'current' : ''}" ${i === n ? 'aria-current="step"' : ''}><span>${esc(t)}</span></li>`).join('')}</ol>`;
   let body;
   if (n === 0) {
-    body = `<div class="g-q"><span class="tag ai" style="justify-self:start">${I('spark', 12)}From ${PDF.name}</span><h1 class="t-title">This looks like a move-in form. Is that right?</h1>
+    body = `<div class="g-q"><span class="tag ai" style="justify-self:start">${I('spark', 12)}From ${esc(srcLabel())}</span><h1 class="t-title">This looks like a move-in form. Is that right?</h1>
       <p class="muted">We found ${S.sections.length} sections, ${counts().q} questions and ${counts().signs} signatures. We will go through them one at a time.</p></div>
       <div class="card card-pad" style="display:grid;gap:16px">
         <div class="field"><label for="g-title">Name of the form</label><input id="g-title" class="input" data-in="title" value="${esc(S.title)}"></div>
@@ -231,36 +313,114 @@ function guided() {
   } else if (n < last) {
     const s = S.sections[n - 1];
     body = `<div class="g-q"><p class="t-label muted">Section ${n} of ${S.sections.length}</p><h1 class="t-title">${esc(s.title)}</h1>
-      <p class="notice ai">${I('spark')}<span>${esc(s.why)}</span></p></div>
+      <p class="notice ai">${I('spark')}<span>${esc(why(s))}</span></p></div>
       <div class="proposal">
         ${s.fields.map((f, j) => `<div class="prop-row ${f.on ? '' : 'off'}">
           <label class="check" title="${f.on ? 'Remove' : 'Keep'} this ${f.type === 'sign' ? 'signature' : 'question'}"><input type="checkbox" ${f.on ? 'checked' : ''} data-a="toggle-field" data-s="${s.id}" data-f="${j}"><span class="sr-only">Keep</span></label>
-          <span style="display:grid;gap:2px;flex:1"><b>${esc(f.label)}</b>${f.rule ? `<span class="rule t-caption" style="color:var(--accent-text);display:flex;gap:4px;align-items:center">${I('branch', 13)}${esc(f.rule)}</span>` : ''}${f.from ? `<span class="t-caption muted">Filled in from MitID</span>` : ''}</span>
+          <span style="display:grid;gap:2px;flex:1"><b>${esc(f.label)}</b>${f.rule ? `<span class="rule t-caption" style="color:var(--accent-text);display:flex;gap:4px;align-items:center">${I('branch', 13)}${esc(f.rule)}</span>` : ''}${f.from ? `<span class="t-caption muted">Filled in from MitID</span>` : ''}${f.chk && on(f.chk) ? `<span class="t-caption muted" style="display:flex;gap:4px;align-items:center">${I('shield', 13)}Check: ${CHECK_TEXT[f.chk]}</span>` : ''}</span>
           <span class="p-type">${TYPE[f.type]}</span></div>`).join('')}
+        ${s.id === 'sign' ? docOut() : ''}
+        ${featureBoxes(s.id)}
       </div>
       <button class="btn ghost sm" style="justify-self:start" data-a="noop">${I('plus', 15)}Add a question</button>`;
   } else {
-    body = `<div class="g-q"><h1 class="t-title">Here is your form</h1><p class="muted">This is what tenants will fill in. You can still change anything after publishing.</p></div>
-      <div class="canvas" style="max-width:none">${S.sections.map((s, i) => sectionCard({ ...s, accepted: true }, i)).join('')}</div>`;
+    body = `<div class="g-q"><h1 class="t-title">Here is your form</h1><p class="muted">${builtLine(counts())}. Try it as a tenant before anyone else sees it.</p></div>
+      <div class="canvas" style="max-width:none">${S.sections.map((s, i) => sectionCard({ ...s, accepted: true }, i, { noFeatures: true })).join('')}</div>`;
   }
   return `<main class="guided">${stepper}${body}
     <div class="guided-bar glass">
       <button class="btn secondary" data-a="g-back">${I('arrowLeft', 16)}${n === 0 ? 'Cancel' : 'Back'}</button>
-      ${n < last ? `<button class="btn primary" data-a="g-next">${n === 0 ? 'Yes, continue' : 'Looks right, next'}${I('arrowRight', 16)}</button>` : `<button class="btn primary" data-a="to-publish">Continue to publish${I('arrowRight', 16)}</button>`}
+      ${n < last ? `<button class="btn primary" data-a="g-next">${n === 0 ? 'Yes, continue' : 'Looks right, next'}${I('arrowRight', 16)}</button>` : `<button class="btn primary" data-a="to-test">Try it as a tenant${I('arrowRight', 16)}</button>`}
     </div></main>`;
 }
 const TYPE = { text: 'Short text', email: 'Email', tel: 'Phone', select: 'List', date: 'Date', number: 'Number', yesno: 'Yes or no', textarea: 'Long text', file: 'Photos', sign: 'MitID signature' };
 
+/* ---------- 3 · Try it as a tenant ---------- */
+const T_STEPS = ['Start', 'About you', 'Who moves in', 'Meter readings', 'Sign', 'Done'];
+function testPhone() {
+  const t = S.test, n = t.step;
+  const top = `<div class="phone-top"><img src="${MARK}" alt="" width="20" height="20"><b style="font-size:13px">${ORG}</b><span class="tag warn" style="margin-left:auto;height:20px;font-size:11px">Test</span></div>`;
+  const bar = n > 0 && n < 5 ? `<div class="progress"><i style="--p:${(n / 5) * 100}%"></i></div><span class="t-caption muted">Step ${n} of 4 · ${T_STEPS[n]}</span>` : '';
+  let body = '', foot = '';
+  const next = (label = 'Next') => `<button class="btn primary block" data-a="t-next">${label}</button>`;
+  const back = `<button class="btn ghost sm" data-a="t-back" style="justify-self:start">${I('arrowLeft', 14)}Back</button>`;
+  if (n === 0) {
+    body = `<div style="display:grid;gap:6px"><b style="font-size:17px;letter-spacing:-.01em">${esc(S.title)}</b><span class="muted" style="font-size:12.5px">${esc(S.purpose)}</span></div>
+      <div class="t-facts"><span>${I('clock', 14)}About 4 minutes</span><span>${I('shield', 14)}One MitID login for everything</span><span>${I('refresh', 14)}Stop any time, continue from the link</span></div>
+      <span class="t-caption muted">Test run: you log in as a sample tenant, ${TENANT.name}.</span>`;
+    foot = `<button class="btn dark block" data-a="t-next"><span class="id-badge" style="background:var(--surface);color:var(--ink);height:20px">MitID</span>Log in with MitID</button>`;
+  } else if (n === 1) {
+    body = `${bar}<div class="notice ok" style="font-size:12px;padding:8px 10px">${I('shield', 15)}<span>Logged in as ${TENANT.name}. You will not be asked again.</span></div>
+      <div class="field"><label>Full name</label><input class="input" value="${TENANT.name}" readonly><span class="hint">From MitID</span></div>
+      <div class="field"><label>Current address</label><input class="input" value="${TENANT.address}" readonly><span class="hint">From MitID</span></div>
+      <div class="field"><label for="t-email">Email</label><input id="t-email" class="input" value="${TENANT.email}"></div>`;
+    foot = next();
+  } else if (n === 2) {
+    body = `${bar}<div class="field"><span class="field-label" style="font-size:13px">Is anyone else moving in with you?</span><div style="display:flex;gap:20px">
+        <label class="check" style="font-size:13px"><input type="radio" name="t-co" ${t.co ? 'checked' : ''} data-a="t-co" data-v="1">Yes</label>
+        <label class="check" style="font-size:13px"><input type="radio" name="t-co" ${t.co ? '' : 'checked'} data-a="t-co" data-v="0">No</label></div></div>
+      ${t.co ? `<div class="field q enter" style="margin:0"><label for="t-co-n">Co-tenant’s full name</label><input id="t-co-n" class="input" value="Sofie Lund"></div>
+        <div class="field q enter" style="margin:0"><label for="t-co-e">Co-tenant’s email</label><input id="t-co-e" class="input" value="sofie.lund@example.dk"><span class="hint">Sofie gets her own link to sign with MitID.</span></div>` : ''}
+      ${back}`;
+    foot = next();
+  } else if (n === 3) {
+    const err = t.meterErr;
+    body = `${bar}<div class="field ${err ? 'invalid' : ''}"><label for="t-meter">Electricity (kWh)</label><input id="t-meter" class="input" data-t="meter" value="${esc(t.meter)}" ${err ? 'aria-invalid="true" aria-describedby="t-meter-e"' : ''}>
+        ${err ? `<span class="error" id="t-meter-e">${I('alert', 13)}Write the reading as a number, for example 4521.</span>` : `<span class="hint">The number on the meter, without letters.</span>`}</div>
+      <div class="sign-box" style="padding:10px 12px;font-size:12.5px">${I('upload', 16)}Add a photo of the meter</div>
+      ${back}`;
+    foot = next();
+  } else if (n === 4) {
+    body = `${bar}<b style="font-size:14px">Check and sign</b>
+      <div class="t-sum"><span>Tenant</span><b>${TENANT.name}</b><span>Moves in</span><b>1 March 2027</b><span>Co-tenant</span><b>${t.co ? 'Sofie Lund' : 'None'}</b><span>Electricity</span><b>${esc(t.meter)} kWh</b></div>
+      <span class="t-caption muted">By signing you confirm the readings and the condition of the home.</span>${back}`;
+    foot = `<button class="btn dark block" data-a="t-next"><span class="id-badge" style="background:var(--surface);color:var(--ink);height:20px">MitID</span>Sign with MitID</button>`;
+  } else {
+    body = `<div style="display:grid;gap:10px;justify-items:center;text-align:center;padding-top:20px"><span class="t-done">${I('check', 26, 2.2)}</span><b style="font-size:17px">Signed. Thank you, ${TENANT.first}.</b>
+      <span class="muted" style="font-size:12.5px">${S.settings.eboks ? 'A signed copy is on its way to your e-Boks.' : 'A signed copy is on its way to your email.'}${t.co ? ' Sofie has her own link to sign.' : ''}</span></div>
+      ${on('docgen') ? `<div class="file-row" style="padding:8px 10px"><span class="f-ico" style="width:28px;height:34px;font-size:9px">PDF</span><span class="f-meta"><b style="font-size:12px">${DOC.replace(/_/g, ' ').replace('.pdf', '')}</b><small>Signed with MitID</small></span></div>` : ''}
+      ${t.co ? `<span class="tag warn dot" style="justify-self:center">Waiting for co-tenant</span>` : ''}`;
+    foot = `<button class="btn secondary block" data-a="t-restart">${I('refresh', 15)}Try again</button>`;
+  }
+  return `<div class="phone" aria-label="The form on a tenant’s phone"><div class="phone-screen">${top}<div class="phone-body">${body}</div><div class="phone-foot">${foot}</div></div></div>`;
+}
+function testScreen() {
+  const t = S.test, n = t.step;
+  const item = (ok, label, hint) => `<li class="${ok ? 'done' : ''}">${ok ? I('check', 16) : I('clock', 16)}<span><b>${label}</b>${!ok && hint ? `<small>${hint}</small>` : ''}</span></li>`;
+  const list = [
+    item(n >= 1, 'One MitID login, for the whole form', 'Start by logging in on the phone'),
+    item(n >= 2, `${counts().mitid} answers filled in from MitID`),
+    item(t.coTried, 'Rule: co-tenant questions appear', 'Answer “Yes” to someone moving in'),
+    on('valMeters') ? item(t.meterCaught || t.valOk, 'Check: meter readings must be numbers', 'The sample reading has a letter in it. Try Next') : '',
+    item(n >= 5, 'Signed with MitID'),
+    on('docgen') ? item(n >= 5, 'Signed move-in report created as a PDF') : '',
+    item(n >= 5, S.settings.eboks ? 'Copy sent to e-Boks' : 'Copy sent by email')
+  ].join('');
+  const fromPublish = S.testFrom === 'publish';
+  return `<main class="page"><div class="page-head"><div><p class="crumbs"><a href="#" data-a="back-build">${esc(S.title)}</a> / Try it</p><h1 class="t-title">Try it as a tenant</h1></div></div>
+    <div class="test-wrap">
+      <div class="card"><div class="card-pad" style="display:grid;gap:16px">
+        <div class="notice">${I('info')}<span><b>This is a test run.</b> Nothing is sent to anyone and no credits are used. Fill it in on the phone as a tenant would.</span></div>
+        <h2 class="t-heading">What to check</h2>
+        <ul class="checklist">${list}</ul>
+        ${n >= 5 ? `<div class="notice ok">${I('check')}<span><b>Everything worked.</b> This is what tenants will get.</span></div>` : ''}
+      </div>
+      <div class="card-foot"><button class="btn secondary" data-a="${fromPublish ? 'to-publish' : 'back-build'}">${fromPublish ? 'Back to publish' : 'Back to editing'}</button><button class="btn ${n >= 5 ? 'primary' : 'secondary'}" data-a="to-publish">Continue to publish${I('arrowRight', 16)}</button></div></div>
+      <div style="display:grid;gap:12px;justify-items:center">${testPhone()}<span class="t-caption muted">Tap through it like a tenant</span></div>
+    </div></main>`;
+}
+
+/* ---------- Publish ---------- */
 function signerScreen() {
   return `<div class="phone" aria-label="What the tenant sees on a phone"><div class="phone-screen">
     <div class="phone-top"><img src="${MARK}" alt="" width="20" height="20"><b style="font-size:13px">${ORG}</b><span class="t-caption muted" style="margin-left:auto">DA · EN</span></div>
     <div class="phone-body">
       <div style="display:grid;gap:4px"><b style="font-size:16px">${esc(S.title)}</b><span class="muted" style="font-size:12px">${esc(S.purpose)}</span></div>
       <div class="notice ok" style="font-size:12px;padding:8px 10px">${I('shield', 15)}<span>Logged in once with MitID. You will not be asked again to sign.</span></div>
-      <div class="field"><label style="font-size:12px">Full name</label><input class="input" value="Jonas Kjær Madsen" disabled><span class="hint">From MitID</span></div>
+      <div class="field"><label style="font-size:12px">Full name</label><input class="input" value="${TENANT.name}" disabled><span class="hint">From MitID</span></div>
       <div class="field"><label style="font-size:12px">Email</label><input class="input" placeholder="you@example.dk" disabled></div>
       <div class="field"><label style="font-size:12px">Is anyone else moving in with you?</label><div style="display:flex;gap:20px"><label class="check" style="font-size:13px"><input type="radio" disabled>Yes</label><label class="check" style="font-size:13px"><input type="radio" checked disabled>No</label></div></div>
-      <div class="progress"><i style="--p:20%"></i></div><span class="t-caption muted">Step 1 of 5 · about 4 minutes</span>
+      <div class="progress"><i style="--p:20%"></i></div><span class="t-caption muted">Step 1 of 4 · about 4 minutes</span>
     </div>
     <div class="phone-foot"><span class="btn primary block">Next</span></div>
   </div></div>`;
@@ -272,6 +432,8 @@ function publish() {
   return `<main class="page"><div class="page-head"><div><p class="crumbs"><a href="#" data-a="back-build">${esc(S.title)}</a> / Publish</p><h1 class="t-title">Ready to publish</h1></div></div>
     <div style="display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap">
       <div class="card" style="flex:1;min-width:340px"><div class="card-pad settings">
+        ${S.tested ? `<div class="notice ok">${I('check')}<span><b>Tested as a tenant.</b> Login, rules${c.checks ? ', checks' : ''} and signing worked.</span></div>`
+          : `<div class="notice">${I('phone')}<span><b>Try it before tenants do.</b> Fill it in and sign as a sample tenant. Free, and nothing is sent.</span><button class="btn sm secondary notice-act" data-a="test">Try it</button></div>`}
         <h2 class="t-heading">How tenants fill it in and sign</h2>
         <div>
           ${sw('oneLogin', 'One MitID login for the whole form', 'The tenant logs in once to fill in and sign. No new login per document.')}
@@ -282,41 +444,152 @@ function publish() {
             <div style="display:flex;gap:16px"><label class="check"><input type="checkbox" checked disabled>Danish</label><label class="check"><input type="checkbox" ${st.lang.en ? 'checked' : ''} data-a="lang">English</label></div></div>
         </div>
         <div class="price">
-          <div style="display:flex;gap:8px;align-items:center"><span class="p-ico">${I('coin', 16)}</span><b>What it costs</b></div>
+          <div style="display:flex;gap:8px;align-items:center"><span class="p-ico">${I('coin', 16)}</span><b>What it costs</b><a href="#" data-a="plan" class="t-caption" style="margin-left:auto">Plan and credits</a></div>
           <div class="p-line"><span>Each completed and signed form</span><b>1 credit</b></div>
-          <div class="p-line"><span>Credits left on your plan</span><b>48</b></div>
+          <div class="p-line"><span>Credits left on your plan</span><b>${S.credits}</b></div>
           <div class="p-line"><span>Unused credits</span><b>Move to next year</b></div>
-          <span class="t-caption muted">You only pay when a tenant finishes and signs. Drafts, previews and reminders are free.</span>
+          <span class="t-caption muted">You only pay when a tenant finishes and signs. Drafts, tests, previews and reminders are free.</span>
         </div>
       </div>
       <div class="card-foot"><button class="btn secondary" data-a="back-build">Back</button><button class="btn primary" data-a="publish">${I('play', 15)}Publish form</button></div></div>
       <div style="display:grid;gap:12px;justify-items:center">${signerScreen()}<span class="t-caption muted">What tenants see on a phone</span></div>
     </div>
-    <p class="t-caption muted" style="margin-top:16px">${c.q} questions · ${c.rules} rules · ${c.signs} signatures · ${c.mitid} answers filled in from MitID</p>
+    <p class="t-caption muted" style="margin-top:16px">${builtLine(c)} · ${c.mitid} answers filled in from MitID</p>
   </main>`;
 }
 
+/* ---------- 4 · Live, sent, first signed answer ---------- */
+const SEND_STEPS = ['Link sent', 'Opened on a phone', 'Logged in once with MitID', 'Filled in and signed', 'Signed copy in e-Boks and your inbox'];
 function done() {
-  const c = counts();
+  const c = counts(), st = S.send.stage, finished = st >= SEND_STEPS.length;
   const t = S.tEnd && S.t0 ? mmss(S.tEnd - S.t0) : '–';
+  const sendBox = st < 0
+    ? `<div class="send"><h2 class="t-heading">Send it to your first tenant</h2>
+        <div class="link-box"><label class="sr-only" for="send-to">Tenant’s email</label><input id="send-to" class="input" data-in="send" value="${esc(S.send.email)}" style="font-family:var(--font)"><button class="btn primary" data-a="send">${I('send', 16)}Send</button></div>
+        <span class="t-caption muted">They get a short email in Danish or English with the link. <a href="#" data-a="email-preview">Preview the email</a></span></div>`
+    : `<div class="send"><h2 class="t-heading">${finished ? `${TENANT.first} has signed` : `Sent to ${esc(S.send.email)}`}</h2>
+        <ol class="timeline">${SEND_STEPS.map((x, i) => `<li class="${i < st ? 'done' : i === st ? 'now' : ''}">${i < st ? I('check', 14, 2.2) : '<i></i>'}<span>${x}</span></li>`).join('')}</ol>
+        ${finished ? `<button class="btn primary" data-a="responses" style="justify-self:start">See the signed form${I('arrowRight', 16)}</button>` : `<span class="t-caption muted">Simulated: in real life this takes the tenant a few minutes.</span>`}</div>`;
   return `<main class="page"><div class="live">
     <span class="d-mark">${I('check', 34, 2.2)}</span>
     <h1 class="t-display">Your form is live</h1>
-    <p class="muted">Send the link to new tenants, or add it to your move-in email. You are notified when someone signs.</p>
-    <div class="link-box"><input class="input" readonly value="https://forms.addo.dk/havnely/indflytning" aria-label="Link to the form"><button class="btn secondary" data-a="copy">${I('copy', 16)}Copy</button></div>
-    <div class="result"><div><b>${t}</b><small>From PDF to live form</small></div><div><b>${c.q}</b><small>Questions, ${c.rules} with rules</small></div><div><b>${S.help}</b><small>Times you needed help</small></div></div>
-    <div style="display:flex;gap:8px"><button class="btn secondary" data-a="signer">${I('phone', 16)}See it as a tenant</button><button class="btn primary" data-a="home">Back to forms</button></div>
+    <p class="muted">Share the link in your move-in email, or send it to a tenant from here. You are notified when someone signs.</p>
+    <div class="link-box"><input class="input" readonly value="${LINK}" aria-label="Link to the form"><button class="btn secondary" data-a="copy">${I('copy', 16)}Copy</button></div>
+    ${sendBox}
+    <div class="result"><div><b>${t}</b><small>From ${S.source === 'need' ? 'your idea' : 'PDF'} to live form</small></div><div><b>${c.q}</b><small>Questions, ${c.rules} with rules</small></div><div><b>${S.help}</b><small>Times you needed help</small></div></div>
+    <div style="display:flex;gap:8px"><button class="btn secondary" data-a="signer">${I('phone', 16)}See it as a tenant</button><button class="btn ghost" data-a="home">Back to forms</button></div>
   </div></main>`;
 }
 
+function responses() {
+  const r = S.responses;
+  const first = r.length === 1;
+  return `<main class="page"><div class="page-head"><div><p class="crumbs"><a href="#" data-a="home">Forms</a> / ${esc(S.title)}</p><h1 class="t-title" style="display:flex;gap:12px;align-items:center">${esc(S.title)}<span class="tag ok dot">Live</span></h1></div>
+      <div class="actions"><button class="btn secondary sm" data-a="copy">${I('link', 15)}Copy link</button><button class="btn secondary sm" data-a="back-build">${I('edit', 15)}Edit</button></div></div>
+    ${first ? `<div class="notice ok" style="margin-bottom:24px">${I('check')}<span><b>Your first signed form.</b> From ${S.source === 'need' ? 'an idea' : 'a PDF'} to a signed move-in report${S.tEnd && S.t0 ? ` in ${mmss(S.tEnd - S.t0)} of your time` : ''}, without calling anyone.</span></div>` : ''}
+    <div class="resp-grid">
+      <div class="card"><div class="card-head"><h3>Signed answers</h3><span class="tag" style="margin-left:auto">${r.length}</span></div>
+        ${r.length ? `<table class="table"><thead><tr><th>Tenant</th><th>Status</th><th>Document</th><th>Delivered</th><th></th></tr></thead><tbody>
+        ${r.map((x) => `<tr><td style="white-space:nowrap"><b>${esc(x.name)}</b><br><span class="t-caption muted">${x.when}</span></td><td><span class="tag ok dot">${x.status}</span></td>
+          <td>${x.doc ? `<a href="#" data-a="download" class="doc-link">${I('file', 14)}Report.pdf</a>` : '<span class="muted">Answers only</span>'}</td>
+          <td class="muted" style="white-space:nowrap">${x.eboks ? 'e-Boks, email' : 'Email'}</td>
+          <td style="text-align:right;white-space:nowrap"><button class="icon-btn" data-a="download" aria-label="Download" title="Download">${I('download', 16)}</button><button class="icon-btn" data-a="resend" aria-label="Resend copy" title="Resend copy">${I('send', 16)}</button></td></tr>`).join('')}
+        </tbody></table>` : `<div class="card-pad muted">No answers yet. Send the link to a tenant to get the first one.</div>`}
+        <div class="card-foot" style="justify-content:space-between"><span class="t-caption muted">1 credit used · ${S.credits} left · unused credits move to next year</span><button class="btn sm secondary" data-a="export">${I('download', 14)}Export all to Excel</button></div>
+      </div>
+      <div class="card"><div class="card-head"><h3>Where answers go</h3></div><div class="card-pad" style="display:grid;gap:4px;padding-top:12px">
+        ${[['inbox', 'Your inbox', 'A copy of every signed form', 'On'], ['mail', 'e-Boks for each signer', 'Signed copy, delivered by e-Boks', 'On'], ['download', 'Excel or CSV export', 'Any time, all answers', 'On'],
+           ['plug', 'Your property system', 'Send answers as they arrive', 'Planned'], ['code', 'Webhook or API', 'For your own systems', 'Planned']].map(([ic, a, b, s]) =>
+          `<div class="dest"><span class="dest-ico">${I(ic, 16)}</span><span class="set-text"><b>${a}</b><small>${b}</small></span>${s === 'On' ? `<span class="tag ok">${s}</span>` : `<a href="#" class="tag" data-a="integrations">${s}</a>`}</div>`).join('')}
+      </div></div>
+    </div>
+    <div class="card next"><div class="card-pad" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+      <span class="dest-ico">${I('users', 18)}</span><span class="set-text" style="flex:1;min-width:260px"><b>Use it across your organisation</b><small>Share it as a template with colleagues, with your brand and shared roles. Planned for larger customers.</small></span>
+      <button class="btn sm secondary" data-a="integrations">See what is planned</button></div></div>
+  </main>`;
+}
+
+/* ---------- Planned: integrations, API, payments ---------- */
+const INTEGRATIONS = [
+  { g: 'Included', items: [['mail', 'e-Boks and Digital Post', 'Signed copies to each signer.', 'On'], ['inbox', 'Email', 'Copies and notifications to you and signers.', 'On'], ['download', 'Excel and CSV export', 'All answers, any time, from any form.', 'On']] },
+  { g: 'Planned', items: [['plug', 'Property management systems', 'Addresses in, answers and documents out, as they arrive.'], ['coin', 'Accounting', 'Send deposits and fees to e-conomic or Dinero.'],
+     ['file', 'Microsoft 365 and SharePoint', 'Save signed documents in the right folder by themselves.'], ['card', 'Payments', 'Collect a deposit or fee by card or MobilePay, on the same page as the signature.'],
+     ['users', 'For larger organisations', 'Single sign-on, roles, shared templates and your brand on every form.'], ['code', 'Webhooks and REST API', 'Start forms from your own systems and receive answers as JSON.', 'api']] }
+];
+function integrations() {
+  return `<main class="page"><div class="page-head"><div><p class="crumbs">${ORG}</p><h1 class="t-title">Integrations</h1></div></div>
+    <p class="muted" style="max-width:62ch;margin:-8px 0 24px">Send answers and signed documents where you already work. The planned ones are part of the concept and shown so you know they are coming; they are not built in this prototype.</p>
+    ${INTEGRATIONS.map((grp) => `<h2 class="t-label muted integ-h">${grp.g}</h2><div class="integ">${grp.items.map(([ic, a, b, x]) => `<div class="integ-card ${grp.g === 'Planned' ? 'planned' : ''}">
+      <div class="integ-top"><span class="dest-ico">${I(ic, 18)}</span>${grp.g === 'Planned' ? '<span class="tag">Planned</span>' : '<span class="tag ok">On</span>'}</div>
+      <b>${a}</b><p>${b}</p>
+      ${x === 'api' ? `<pre class="code-mini"><span class="k">POST</span> /v1/forms/move-in/send
+{ <span class="a">"to"</span>: <span class="s">"jonas.madsen@example.dk"</span> }
+
+<span class="c">// webhook when signed</span>
+<span class="a">"event"</span>: <span class="s">"response.signed"</span></pre>` : ''}
+      ${grp.g === 'Planned' ? (S.asked[a] ? `<span class="t-caption muted">We will tell you when it is ready</span>` : `<button class="btn sm secondary" data-a="ask" data-k="${esc(a)}" style="justify-self:start">Tell me when ready</button>`) : ''}
+    </div>`).join('')}</div>`).join('')}
+  </main>`;
+}
+
+/* ---------- Plan and credits: rules visible, cancelling without a chat ---------- */
+function plan() {
+  return `<main class="page" style="max-width:820px"><div class="page-head"><div><p class="crumbs">${ORG}</p><h1 class="t-title">Plan and credits</h1></div></div>
+    ${S.cancelled ? `<div class="notice warn" style="margin-bottom:16px">${I('info')}<span><b>Your plan is cancelled.</b> Forms stay live until 1 March 2027. You will not get another invoice.</span><button class="btn sm secondary notice-act" data-a="undo-cancel">Undo</button></div>` : ''}
+    <div class="card"><div class="card-pad" style="display:grid;gap:20px">
+      <div style="display:flex;gap:12px;align-items:center"><span class="p-ico-lg">${I('coin', 20)}</span><span class="set-text"><b style="font-size:17px">Business · 60 credits a year</b><small>${S.cancelled ? 'Ends' : 'Renews'} 1 March 2027 · billed yearly</small></span></div>
+      <div class="plan-stats"><div><b>${S.credits}</b><small>Credits left</small></div><div><b>${60 - S.credits}</b><small>Used this year</small></div><div><b>Never</b><small>Credits expire</small></div></div>
+      <div class="progress"><i style="--p:${(S.credits / 60) * 100}%"></i></div>
+      <div class="price" style="background:var(--surface-2)">
+        <b>What uses a credit</b>
+        <div class="p-line"><span>A form that is completed and signed</span><b>1 credit</b></div>
+        <div class="p-line"><span>Drafts, tests, previews, reminders</span><b>Free</b></div>
+        <div class="p-line"><span>Unused credits at renewal</span><b>Move to next year</b></div>
+      </div>
+    </div>
+    <div class="card-foot" style="justify-content:space-between">${S.cancelled ? '<span></span>' : `<button class="btn ghost" data-a="cancel-plan">Cancel plan</button>`}<button class="btn primary" data-a="noop">${I('plus', 15)}Buy more credits</button></div></div>
+    <p class="t-caption muted" style="margin-top:16px">You can cancel here at any time, in two clicks. Your signed documents stay yours and can be exported.</p>
+  </main>`;
+}
+
+/* ---------- Help, in context and in your language ---------- */
+const HELP = {
+  overview: [['How much do I need to write?', 'Hvor meget skal jeg skrive?', 'A sentence is enough. Say who fills it in and what they sign. You check everything afterwards.', 'En sætning er nok. Skriv hvem der udfylder, og hvad de underskriver. Du tjekker alt bagefter.']],
+  editor: [['How do I show a question only to some tenants?', 'Hvordan viser jeg kun et spørgsmål til nogle lejere?', 'Open “Change” on the section and add a rule, or keep the rules we found in your form.', 'Åbn “Ret” på sektionen og tilføj en regel, eller behold de regler, vi fandt i din formular.']],
+  guided: [['Can I change things after publishing?', 'Kan jeg ændre noget efter udgivelse?', 'Yes. Changes apply to new answers; signed forms stay as they were signed.', 'Ja. Ændringer gælder nye svar; underskrevne formularer forbliver, som de blev underskrevet.']],
+  test: [['Is anything sent during a test?', 'Bliver der sendt noget under en test?', 'No. Tests use a sample tenant, send nothing and use no credits.', 'Nej. Tests bruger en eksempellejer, sender intet og bruger ingen credits.']],
+  publish: [['When do I pay?', 'Hvornår betaler jeg?', 'Only when a tenant finishes and signs: 1 credit. Unused credits move to next year.', 'Kun når en lejer udfylder og underskriver: 1 credit. Ubrugte credits flyttes til næste år.']],
+  done: [['The tenant did not get the email', 'Lejeren fik ikke e-mailen', 'Send the link again from the form’s page, or copy the link and send it yourself.', 'Send linket igen fra formularens side, eller kopier linket og send det selv.']],
+  responses: [['Where are the signed documents?', 'Hvor er de underskrevne dokumenter?', 'Here, on the form’s page. Download one, resend a copy, or export everything to Excel.', 'Her, på formularens side. Hent et, send en kopi igen, eller eksporter alt til Excel.']],
+  plan: [['How do I cancel?', 'Hvordan opsiger jeg?', 'Press “Cancel plan” on this page. No chat or email needed; invoices stop at the end date.', 'Tryk “Opsig abonnement” på denne side. Ingen chat eller e-mail; fakturaer stopper ved slutdatoen.']]
+};
+
 function modal() {
   if (S.modal === 'signer') return `<div class="scrim" data-a="close" role="dialog" aria-modal="true" aria-label="Tenant preview"><div style="display:grid;gap:12px;justify-items:center" data-stop>${signerScreen()}<button class="btn secondary" data-a="close" style="background:var(--surface)">Close preview</button></div></div>`;
-  if (S.modal === 'help') return `<div class="scrim" data-a="close" role="dialog" aria-modal="true" aria-label="Help"><div class="modal" data-stop><div class="m-body">
-      <div style="display:flex;align-items:center;gap:8px"><span style="color:var(--accent-text)">${I('help', 22)}</span><h2>Help, in Danish or English</h2><button class="icon-btn sm" style="margin-left:auto" data-a="close" aria-label="Close">${I('x', 16)}</button></div>
-      <div class="notice ai">${I('spark')}<span><b>Ask about this screen.</b> For example: “How do I show a question only to some tenants?”</span></div>
-      <input class="input" placeholder="Write your question" aria-label="Your question">
-      <div class="set-row" style="padding:0;border:0"><span class="set-text"><b>Talk to a person</b><small>Chat or phone, weekdays 8–17. Usually answers in a few minutes.</small></span><button class="btn secondary sm" data-a="close">Start chat</button></div>
+  if (S.modal === 'help') {
+    const da = S.helpLang === 'da', items = HELP[S.screen] || HELP.overview;
+    return `<div class="scrim" data-a="close" role="dialog" aria-modal="true" aria-label="Help"><div class="modal" data-stop><div class="m-body">
+      <div style="display:flex;align-items:center;gap:8px"><span style="color:var(--accent-text)">${I('help', 22)}</span><h2>${da ? 'Hjælp' : 'Help'}</h2>
+        <div class="segmented" role="group" aria-label="Language" style="margin-left:auto"><button aria-pressed="${da}" data-a="help-lang" data-l="da">Dansk</button><button aria-pressed="${!da}" data-a="help-lang" data-l="en">English</button></div>
+        <button class="icon-btn sm" data-a="close" aria-label="Close">${I('x', 16)}</button></div>
+      <p class="t-caption muted">${da ? 'Om den side, du er på' : 'About the page you are on'}</p>
+      ${items.map(([q, qd, a, ad]) => `<div class="help-item"><b>${da ? qd : q}</b><p>${da ? ad : a}</p></div>`).join('')}
+      <input class="input" placeholder="${da ? 'Skriv dit spørgsmål' : 'Write your question'}" aria-label="${da ? 'Dit spørgsmål' : 'Your question'}">
+      <div class="set-row" style="padding:0;border:0"><span class="set-text"><b>${da ? 'Tal med en person' : 'Talk to a person'}</b><small>${da ? 'Chat eller telefon, hverdage 8–17. Svarer typisk på få minutter.' : 'Chat or phone, weekdays 8–17. Usually answers in a few minutes.'}</small></span><button class="btn secondary sm" data-a="close">${da ? 'Start chat' : 'Start chat'}</button></div>
     </div></div></div>`;
+  }
+  if (S.modal === 'email') return `<div class="scrim" data-a="close" role="dialog" aria-modal="true" aria-label="Email preview"><div class="modal" data-stop><div class="m-body">
+      <div style="display:flex;align-items:center;gap:8px"><h2>The email tenants get</h2><button class="icon-btn sm" style="margin-left:auto" data-a="close" aria-label="Close">${I('x', 16)}</button></div>
+      <div class="mail">
+        <div class="mail-head"><span>From</span><b>${ORG} via Addo</b><span>To</span><b>${esc(S.send.email)}</b><span>Subject</span><b>Your move-in form for Havnegade 14</b></div>
+        <div class="mail-body"><p>Hi ${TENANT.first},</p><p>Welcome to your new home. Please fill in and sign the move-in form. It takes about 4 minutes and you log in once with MitID.</p>
+          <span class="btn primary sm" style="justify-self:start">Open the form</span><p class="t-caption muted">Sent in Danish to Danish MitID users, otherwise in English.</p></div>
+      </div>
+    </div><div class="card-foot"><button class="btn secondary" data-a="close">Close</button></div></div></div>`;
+  if (S.modal === 'cancel') return `<div class="scrim" data-a="close" role="dialog" aria-modal="true" aria-label="Cancel plan"><div class="modal" data-stop><div class="m-body">
+      <h2>Cancel your plan?</h2>
+      <p class="muted">Your forms stay live until <b style="color:var(--ink)">1 March 2027</b>. You will not be charged again, and you can export every signed document before then.</p>
+    </div><div class="card-foot"><button class="btn secondary" data-a="close">Keep my plan</button><button class="btn danger" data-a="confirm-cancel">Cancel plan</button></div></div></div>`;
   if (S.modal && S.modal.startsWith('edit:')) {
     const s = S.sections.find((x) => x.id === S.modal.slice(5));
     return `<div class="scrim" data-a="close" role="dialog" aria-modal="true" aria-label="Change section"><div class="modal" data-stop><div class="m-body">
@@ -328,30 +601,39 @@ function modal() {
 }
 
 /* ---------- Render ---------- */
-const VIEW = { overview, start: upload, upload, reading, editor, guided, publish, done };
+const VIEW = { overview, start: upload, upload, reading, editor, guided, test: testScreen, publish, done, responses, integrations, plan };
 function render() {
   const app = $('#app');
-  const keep = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.in ? { k: document.activeElement.dataset.in, s: document.activeElement.selectionStart } : null;
+  const a = document.activeElement, keep = a && a.dataset && (a.dataset.in || a.dataset.t) ? { sel: a.dataset.in ? `[data-in="${a.dataset.in}"]` : `[data-t="${a.dataset.t}"]`, s: a.selectionStart } : null;
   app.innerHTML = topbar() + taskbar() + (VIEW[S.screen] || overview)() + modal() + protobar() + (S.toast ? `<div class="toasts"><div class="toast">${I('check', 16)}${esc(S.toast)}</div></div>` : '') + (EMBED ? '' : `<p class="concept-note">Interview concept by Leonardo Bressan. Not made by or affiliated with Addo or Twoday. Names and data are fictional.</p>`);
-  if (keep) { const el = app.querySelector(`[data-in="${keep.k}"]`); if (el) { el.focus(); try { el.setSelectionRange(keep.s, keep.s); } catch (e) {} } }
+  if (keep) { const el = app.querySelector(keep.sel); if (el) { el.focus(); try { el.setSelectionRange(keep.s, keep.s); } catch (e) {} } }
 }
 
 function runReading() {
   S.readN = 0; go('reading');
-  const tick = () => { S.readN++; render(); if (S.readN < READ_STEPS.length) setTimeout(tick, 700); else setTimeout(() => { S.step = 0; go(S.v === 'a' ? 'editor' : 'guided'); }, 600); };
+  const steps = READ_STEPS[S.source];
+  const tick = () => { S.readN++; render(); if (S.readN < steps.length) setTimeout(tick, 700); else setTimeout(() => { S.step = 0; go(S.v === 'a' ? 'editor' : 'guided'); }, 600); };
   setTimeout(tick, 700);
+}
+function runSend() {
+  S.send.stage = 0; render();
+  const tick = () => { S.send.stage++; if (S.send.stage >= SEND_STEPS.length) { firstResponse(); render(); return; } render(); runSend.t = setTimeout(tick, 900); };
+  runSend.t = setTimeout(tick, 900);
 }
 
 /* ---------- Actions ---------- */
 const A = {
   home: () => go('overview'),
   noop: () => toast('Not part of this prototype'),
+  example: (el) => { S.need = NEED_EXAMPLES[+el.dataset.i][1]; render(); const t = $('#need'); if (t) t.focus(); },
+  'build-need': () => { if (!S.need.trim()) S.need = NEED_EXAMPLES[0][1]; S.source = 'need'; startTimer(); runReading(); },
   start: () => { startTimer(); go('upload'); },
-  'start-pdf': () => { startTimer(); go('upload'); },
-  pick: () => runReading(),
+  'start-pdf': () => { S.source = 'pdf'; startTimer(); go('upload'); },
+  pick: () => { S.source = 'pdf'; runReading(); },
   variant: (el) => { S.v = el.dataset.v; const u = new URL(location); u.searchParams.set('v', S.v); history.replaceState(null, '', u); if (S.screen === 'editor' || S.screen === 'guided') { S.step = 0; S.screen = S.v === 'a' ? 'editor' : 'guided'; } render(); },
-  restart: () => { const v = S.v, task = S.task; S = fresh(); S.v = v; S.task = task; render(); },
+  restart: () => { clearTimeout(runSend.t); const v = S.v, task = S.task; S = fresh(); S.v = v; S.task = task; render(); window.scrollTo(0, 0); },
   help: () => { S.help++; S.modal = 'help'; render(); },
+  'help-lang': (el) => { S.helpLang = el.dataset.l; render(); },
   close: () => { S.modal = null; render(); },
   signer: () => { S.modal = 'signer'; render(); },
   focus: (el) => { S.focus = el.dataset.s; render(); const t = $('#sec-' + el.dataset.s); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
@@ -359,21 +641,46 @@ const A = {
   'accept-all': () => { S.sections.forEach((s) => (s.accepted = true)); render(); },
   edit: (el) => { S.modal = 'edit:' + el.dataset.s; render(); },
   'toggle-field': (el) => { const s = S.sections.find((x) => x.id === el.dataset.s); s.fields[+el.dataset.f].on = el.checked; render(); },
+  'feat-add': (el) => { const f = FEATURES.find((x) => x.id === el.dataset.f); S.feat[f.id] = 'added'; toast(f.kind === 'Document' ? 'The signed PDF will be created' : 'Check added'); },
+  'feat-no': (el) => { S.feat[el.dataset.f] = 'no'; render(); },
+  'feat-ask': (el) => { S.feat[el.dataset.f] = 'asked'; toast('Noted. We will tell you when it is ready'); },
+  ask: (el) => { S.asked[el.dataset.k] = true; toast('Noted. We will tell you when it is ready'); },
   'g-next': () => { S.step++; if (S.step > 0 && S.step <= S.sections.length) S.sections[S.step - 2] && (S.sections[S.step - 2].accepted = true); render(); window.scrollTo(0, 0); },
   'g-back': () => { if (S.step === 0) go('overview'); else { S.step--; render(); } },
+  'to-test': () => { if (S.v === 'b') S.sections.forEach((s) => (s.accepted = true)); if (!S.sections.every((s) => s.accepted)) return; S.testFrom = 'build'; go('test'); },
+  test: () => { S.testFrom = S.screen === 'publish' ? 'publish' : 'build'; go('test'); },
+  't-next': () => {
+    const t = S.test;
+    if (t.step === 3 && on('valMeters') && !/^\d{1,6}$/.test(String(t.meter).trim())) { t.meterErr = true; t.meterCaught = true; render(); const el = $('#t-meter'); if (el) el.focus(); return; }
+    if (t.step === 3) { t.meterErr = false; t.valOk = on('valMeters'); }
+    t.step = Math.min(5, t.step + 1); if (t.step === 5) S.tested = true; render();
+  },
+  't-back': () => { S.test.step = Math.max(0, S.test.step - 1); render(); },
+  't-co': (el) => { S.test.co = el.dataset.v === '1'; if (S.test.co) S.test.coTried = true; render(); },
+  't-restart': () => { S.test = { ...fresh().test, coTried: S.test.coTried, meterCaught: S.test.meterCaught }; render(); },
   'to-publish': () => { if (S.v === 'b') S.sections.forEach((s) => (s.accepted = true)); if (S.sections.every((s) => s.accepted)) go('publish'); },
   'back-build': () => go(S.v === 'a' ? 'editor' : 'guided'),
   setting: (el) => { S.settings[el.dataset.k] = el.checked; render(); },
   lang: (el) => { S.settings.lang.en = el.checked; render(); },
   publish: () => { S.tEnd = Date.now(); S.forms = [liveForm()]; go('done'); },
-  copy: async () => { try { await navigator.clipboard.writeText('https://forms.addo.dk/havnely/indflytning'); } catch (e) {} toast('Link copied'); }
+  send: () => { if (!/.+@.+\..+/.test(S.send.email)) { toast('Write an email address'); return; } runSend(); },
+  'email-preview': () => { S.modal = 'email'; render(); },
+  responses: () => { if (!S.forms.length) return; go('responses'); },
+  download: () => toast('Downloaded Move-in report.pdf'),
+  resend: () => toast(`Signed copy sent again to ${TENANT.first}`),
+  export: () => toast('Exported 1 answer to Excel'),
+  integrations: () => go('integrations'),
+  plan: () => go('plan'),
+  'cancel-plan': () => { S.modal = 'cancel'; render(); },
+  'confirm-cancel': () => { S.cancelled = true; S.modal = null; render(); },
+  'undo-cancel': () => { S.cancelled = false; toast('Your plan continues'); },
+  copy: async () => { try { await navigator.clipboard.writeText(LINK); } catch (e) {} toast('Link copied'); }
 };
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-a]');
   if (!el) return;
   if (el.classList.contains('scrim') && e.target.closest('[data-stop]')) return;
   if (el.tagName === 'A' || el.tagName === 'BUTTON' || el.classList.contains('scrim')) e.preventDefault();
-  if (el.matches('input')) { A[el.dataset.a] && A[el.dataset.a](el); return; }
   A[el.dataset.a] && A[el.dataset.a](el);
 });
 document.addEventListener('keydown', (e) => {
@@ -381,8 +688,10 @@ document.addEventListener('keydown', (e) => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.upload')) { e.preventDefault(); A.pick(); }
 });
 document.addEventListener('input', (e) => {
+  if (e.target.dataset.t === 'meter') { S.test.meter = e.target.value; return; }
   const k = e.target.dataset.in; if (!k) return;
   if (k === 'label') { S.sections.find((x) => x.id === e.target.dataset.s).fields[+e.target.dataset.f].label = e.target.value; return; }
+  if (k === 'send') { S.send.email = e.target.value; return; }
   S[k] = e.target.value;
 });
 document.addEventListener('dragover', (e) => { if (e.target.closest('.upload')) { e.preventDefault(); e.target.closest('.upload').classList.add('over'); } });
