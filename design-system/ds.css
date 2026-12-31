@@ -66,14 +66,14 @@ kbd { font: 500 11px/1 var(--font-mono); padding: 4px 6px; border-radius: 6px; b
 .dsx-ex pre[hidden] { display: none; }
 .dsx-pre { margin: 0 0 var(--space-6); }
 /* Code blocks: anthracite, with quiet syntax colours */
-.dsx-ex pre, .dsx-pre { padding: 22px 26px; border-radius: 18px; background: #161718; color: #E6E3DE; font: 13px/1.85 var(--font-mono); overflow: auto; max-height: 460px; white-space: pre; tab-size: 2; }
+.dsx-ex pre, .dsx-pre { padding: 22px 26px; border-radius: 18px; background: #161718; color: #F4F1EC; font: 13px/1.85 var(--font-mono); overflow: auto; max-height: 460px; white-space: pre; tab-size: 2; }
 .dsx-ex pre code, .dsx-pre code { background: none; padding: 0; font: inherit; color: inherit; }
-.dsx-ex pre .p, .dsx-pre .p { color: #8C8A86; }
-.dsx-ex pre .t, .dsx-pre .t { color: #A9A49C; }
-.dsx-ex pre .a, .dsx-pre .a { color: #E9B48C; }
-.dsx-ex pre .s, .dsx-pre .s { color: #E6E3DE; }
-.dsx-ex pre .k, .dsx-pre .k { color: #E9B48C; }
-.dsx-ex pre .c, .dsx-pre .c { color: #6F6D69; }
+.dsx-ex pre .p, .dsx-pre .p { color: #B5B0A8; }
+.dsx-ex pre .t, .dsx-pre .t { color: #D2CDC4; }
+.dsx-ex pre .a, .dsx-pre .a { color: #F0BC94; }
+.dsx-ex pre .s, .dsx-pre .s { color: #F4F1EC; }
+.dsx-ex pre .k, .dsx-pre .k { color: #F0BC94; }
+.dsx-ex pre .c, .dsx-pre .c { color: #ADAAA4; }
 
 /* ---------- Cards and grids ---------- */
 .dsx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-4); margin: 0 0 var(--space-6); }
