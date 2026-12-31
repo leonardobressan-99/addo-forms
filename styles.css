@@ -408,6 +408,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .stat-row > div { display: grid; gap: 2px; padding: 18px var(--space-4); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-1); }
 .stat-row b { font: var(--text-title); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .stat-row small { color: var(--muted); font: var(--text-caption); }
+.create-card { background: var(--glass-accent-soft); border: 1px solid rgba(238,112,44,.16); box-shadow: var(--glass-highlight), var(--shadow-1); }
+.create-b { display: grid; gap: var(--space-3); padding: var(--space-6); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-1); margin-bottom: var(--space-4); }
+.create-b .cb-row { display: flex; gap: var(--space-2); align-items: center; padding: 6px 6px 6px 16px; border-radius: var(--radius-pill); border: 1px solid rgba(23,23,23,.16); transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+.create-b .cb-row:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(245, 132, 64, .16); }
+.create-b .qn-ico { color: var(--accent-text); display: grid; }
+.create-b .qn-input { flex: 1; min-width: 0; height: 40px; border: 0; background: none; font: var(--text-body); font-size: 16px; outline: none; }
+.create-b .qn-input::placeholder { color: var(--muted); }
+.create-b .cb-foot { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
+.create-b .cb-alt { margin-left: auto; display: flex; gap: 4px; }
+.activity .tag { flex: none; }
+.activity .a-when { width: 84px; text-align: right; flex: none; }
 .stat-row.three { grid-template-columns: repeat(3, 1fr); margin-top: var(--space-4); }
 .start-links { display: flex; gap: var(--space-2); align-items: center; justify-content: center; flex-wrap: wrap; margin-top: var(--space-2); }
 .start-links .t-caption { margin-right: 4px; }
@@ -464,13 +475,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .starts, .result, .integ, .plan-stats, .resp-grid, .test-wrap, .home-grid, .stat-row.three { grid-template-columns: 1fr; }
   .stat-row, .tpls { grid-template-columns: 1fr 1fr; }
   .feat { flex-wrap: wrap; }
+  .create-b .cb-alt { margin-left: 0; }
   .topbar nav { display: none; }
   .page { padding: var(--space-6) var(--space-4) 96px; }
 }
 @media (prefers-reduced-transparency: reduce) {
   .btn.primary, .glass-accent, .switch input:checked, .start.featured .s-ico, .upload .u-ico, .live .d-mark { background: var(--accent); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .glass, .btn.secondary, .topbar, .start, .result > div { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .glass-soft, .sugg, .notice.ai, .help-btn, .start.featured, .feat:not(.planned) { background: var(--accent-tint); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass-soft, .sugg, .notice.ai, .help-btn, .start.featured, .feat:not(.planned), .create-card { background: var(--accent-tint); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .glass-dark, .toast, .protobar { background: var(--ink); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-reduced-motion: reduce) {

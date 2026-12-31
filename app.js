@@ -111,7 +111,7 @@ const fresh = () => ({
   task: params.get('task') === '1', t0: null, tEnd: null, tFirst: null, help: 0, focus: null, modal: null, toast: null
 });
 let S = fresh();
-const SCREENS = ['home', 'overview', 'start', 'upload', 'reading', 'editor', 'guided', 'test', 'publish', 'done', 'signer', 'responses', 'integrations', 'plan'];
+const SCREENS = ['home', 'overview', 'templates', 'start', 'upload', 'reading', 'editor', 'guided', 'test', 'publish', 'done', 'signer', 'responses', 'integrations', 'plan'];
 
 function jump(screen) {
   // For linked screens (design-system templates and direct links): bring the demo to that point.
@@ -151,12 +151,12 @@ function firstResponse() {
 }
 
 /* ---------- Shell ---------- */
-const NAV = { forms: ['overview', 'start', 'upload', 'reading', 'editor', 'guided', 'test', 'publish', 'done', 'responses'], integrations: ['integrations'], plan: ['plan'] };
+const NAV = { forms: ['overview', 'start', 'upload', 'reading', 'editor', 'guided', 'test', 'publish', 'done', 'responses'], integrations: ['integrations'], plan: ['plan'], templates: ['templates'] };
 function topbar() {
   const cur = (k) => (NAV[k].includes(S.screen) ? 'aria-current="page"' : '');
   return `<header class="topbar">
     <a class="brand" href="#" data-a="home" aria-label="Addo Forms, all forms"><span class="mark-tile"><img src="${MARK}" alt=""></span><span>Addo <small>Forms</small></span></a>
-    <nav aria-label="Main"><a href="#" data-a="home" ${cur('forms')}>Forms</a><a href="#" data-a="noop">Templates</a><a href="#" data-a="integrations" ${cur('integrations')}>Integrations</a><a href="#" data-a="plan" ${cur('plan')}>Plan and credits</a></nav>
+    <nav aria-label="Main"><a href="#" data-a="home" ${cur('forms')}>Forms</a><a href="#" data-a="templates" ${cur('templates')}>Templates</a><a href="#" data-a="integrations" ${cur('integrations')}>Integrations</a><a href="#" data-a="plan" ${cur('plan')}>Plan and credits</a></nav>
     <div class="tb-right">
       <button class="help-btn" data-a="help">${I('help', 16)}Help</button>
       <button class="icon-btn" aria-label="Notifications" data-a="noop">${I('bell')}</button>
@@ -209,15 +209,22 @@ function formsTable(compact) {
     </tbody></table></div>`;
 }
 
+const ACT_TAG = { ok: ['ok', 'Signed'], warn: ['warn', 'Waiting'], info: ['info', 'In progress'] };
+function activityCard() {
+  return `<div class="card"><div class="card-head"><h3>Recent activity</h3></div><ul class="activity">
+    ${S.activity.slice(0, 6).map(([tone, what, form, when]) => `<li><span class="a-dot ${tone}"></span><span class="set-text"><b>${esc(what)}</b><small>${esc(form)}</small></span><span class="tag ${ACT_TAG[tone][0]}">${ACT_TAG[tone][1]}</span><span class="t-caption muted a-when">${when}</span></li>`).join('')}
+  </ul></div>`;
+}
 function homeA() {
   const t = totals();
   return `<main class="page"><div class="page-head"><div><p class="crumbs">${ORG}</p><h1 class="t-title">Forms</h1></div></div>
-    <div class="card"><div class="empty" style="padding:48px var(--space-6) 40px">
+    <div class="card create-card"><div class="empty" style="padding:48px var(--space-6) 40px">
       <h2 class="t-display">What do you need people to fill in and sign?</h2>
       <p>Describe it in your own words, or bring the form you use today. Addo sets up the questions, rules and MitID signatures, and you check them.</p>
       ${needBox()}
       <div class="start-links"><span class="t-caption muted">or start from</span>
         <button class="btn sm secondary" data-a="start-pdf">${I('upload', 15)}Your PDF or Word file</button>
+        <button class="btn sm secondary" data-a="templates">${I('template', 15)}A template</button>
         <button class="btn sm secondary" data-a="noop">${I('form', 15)}A blank form</button></div>
     </div></div>
     <div class="stat-row three">
@@ -225,9 +232,7 @@ function homeA() {
       <div><b>${t.waiting}</b><small>Waiting for a signature</small></div>
       <div><b>${S.credits}</b><small>Credits left · renews 1 March</small></div>
     </div>
-    <div class="sec-head"><h2 class="t-heading">Start from a template</h2><a href="#" data-a="noop" class="t-label">All templates</a></div>
-    <div class="tpls">${TEMPLATES.map(([ic, name, text, act]) => `<button class="tpl" data-a="${act ? 'from-template' : 'noop'}"><span class="dest-ico">${I(ic, 16)}</span><b>${name}</b><small>${text}</small></button>`).join('')}</div>
-    ${formsTable(true)}
+    ${activityCard()}
   </main>`;
 }
 
@@ -242,13 +247,13 @@ function homeB() {
   const top = S.forms.find((f) => f.top) || S.forms[0];
   return `<main class="page">
     <div class="page-head"><div><p class="crumbs">${ORG}</p><h1 class="t-title">Welcome back, Mette</h1></div></div>
-    <div class="quick-need">
-      <span class="qn-ico">${I('spark', 18)}</span>
-      <label class="sr-only" for="need">Describe a new form</label>
-      <input id="need" class="qn-input" data-in="need" value="${esc(S.need)}" placeholder="Describe a new form, for example: new tenants fill in their details and sign with MitID">
-      <button class="btn sm ghost" data-a="start-pdf">${I('upload', 15)}Upload a PDF</button>
-      <button class="btn sm ghost" data-a="from-template">${I('template', 15)}Template</button>
-      <button class="btn primary sm" data-a="build-need">Create</button>
+    <div class="create-b">
+      <label class="t-label" for="need">Create a new form</label>
+      <div class="cb-row"><span class="qn-ico">${I('spark', 18)}</span>
+        <input id="need" class="qn-input" data-in="need" value="${esc(S.need)}" placeholder="Describe it, for example: new tenants fill in their details and sign with MitID">
+        <button class="btn primary" data-a="build-need">Create</button></div>
+      <div class="cb-foot"><div class="chips"><span class="t-caption muted">Suggestions</span>${NEED_EXAMPLES.map(([c], i) => `<button class="chip" data-a="example" data-i="${i}">${esc(c)}</button>`).join('')}</div>
+        <span class="cb-alt"><button class="btn sm ghost" data-a="start-pdf">${I('upload', 15)}Upload a PDF</button><button class="btn sm ghost" data-a="templates">${I('template', 15)}Template</button></span></div>
     </div>
     <div class="stat-row">
       <div><b>${t.signed}</b><small>Signed this month</small></div>
@@ -259,9 +264,7 @@ function homeB() {
     <div class="home-grid">
       <div style="display:grid;gap:16px;align-content:start">
         ${formsTable(false)}
-        <div class="card"><div class="card-head"><h3>Recent activity</h3></div><ul class="activity">
-          ${S.activity.slice(0, 5).map(([tone, what, form, when]) => `<li><span class="a-dot ${tone}"></span><span class="set-text"><b>${esc(what)}</b><small>${esc(form)}</small></span><span class="t-caption muted">${when}</span></li>`).join('')}
-        </ul></div>
+        ${activityCard()}
       </div>
       <div style="display:grid;gap:16px;align-content:start">
         <div class="card"><div class="card-head"><h3>Needs you</h3><span class="tag warn" style="margin-left:auto">${attn.length}</span></div><div class="attn">
@@ -271,10 +274,17 @@ function homeB() {
           <button class="shortcut" data-a="quick-send" data-f="${esc(top.name)}"><span class="dest-ico">${I('send', 16)}</span><b>Send ${esc(top.name.toLowerCase())}</b><small>Your most used form</small></button>
           <button class="shortcut" data-a="copy"><span class="dest-ico">${I('link', 16)}</span><b>Copy a link</b><small>To paste in an email</small></button>
           <button class="shortcut" data-a="export"><span class="dest-ico">${I('download', 16)}</span><b>Export this month</b><small>All signed answers, Excel</small></button>
-          <button class="shortcut" data-a="noop"><span class="dest-ico">${I('template', 16)}</span><b>Templates</b><small>Yours and Addo’s</small></button>
+          <button class="shortcut" data-a="templates"><span class="dest-ico">${I('template', 16)}</span><b>Templates</b><small>Yours and Addo’s</small></button>
         </div></div>
       </div>
     </div>
+  </main>`;
+}
+
+function templatesPage() {
+  return `<main class="page"><div class="page-head"><div><p class="crumbs"><a href="#" data-a="home">Forms</a> / Templates</p><h1 class="t-title">Start from a template</h1></div></div>
+    <p class="muted" style="max-width:60ch;margin:-8px 0 24px">Each template comes with the questions, rules and MitID signatures set up. Addo adapts it to ${ORG}, and you check it before anything goes live.</p>
+    <div class="tpls">${TEMPLATES.map(([ic, name, text, act]) => `<button class="tpl" data-a="${act ? 'from-template' : 'noop'}"><span class="dest-ico">${I(ic, 16)}</span><b>${name}</b><small>${text}</small>${act ? '<span class="tag ai" style="margin-top:6px">Used by most property managers</span>' : ''}</button>`).join('')}</div>
   </main>`;
 }
 
@@ -695,7 +705,7 @@ function modal() {
 }
 
 /* ---------- Render ---------- */
-const VIEW = { overview, start: upload, upload, reading, editor, guided, test: testScreen, publish, done, responses, integrations, plan };
+const VIEW = { overview, templates: templatesPage, start: upload, upload, reading, editor, guided, test: testScreen, publish, done, responses, integrations, plan };
 function render() {
   const app = $('#app');
   const a = document.activeElement, keep = a && a.dataset && (a.dataset.in || a.dataset.t) ? { sel: a.dataset.in ? `[data-in="${a.dataset.in}"]` : `[data-t="${a.dataset.t}"]`, s: a.selectionStart } : null;
@@ -767,6 +777,7 @@ const A = {
   'quick-send': (el) => { S.quick.form = el.dataset.f; S.modal = 'quick-send'; render(); const i = $('#q-to'); if (i) i.focus(); },
   'quick-go': () => { const to = S.quick.email.trim(); if (!/.+@.+\..+/.test(to)) { toast('Write an email address'); return; } S.modal = null; S.activity.unshift(['info', `Sent to ${to}`, S.quick.form, 'Just now']); const f = S.forms.find((x) => x.name === S.quick.form); if (f) f.waiting += 1; S.quick.email = ''; toast('Sent. You are notified when it is signed'); },
   remind: () => toast('Reminder sent'),
+  templates: () => go('templates'),
   integrations: () => go('integrations'),
   plan: () => go('plan'),
   'cancel-plan': () => { S.modal = 'cancel'; render(); },

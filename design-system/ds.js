@@ -363,7 +363,8 @@ pat({ id: 'patterns/help', title: 'Help in their language', keywords: 'help supp
 /* ---------- Templates ---------- */
 const tpl = (id, title, q, lead) => page({ id: 'templates/' + id, group: 'Templates', title, keywords: 'template page screen ' + title, render: () => `<p class="dsx-kicker">Templates</p><h1>${title}</h1><p class="dsx-lead">${lead}</p>${frame(q, 0.62)}<p><a href="../?${q}" target="_blank" rel="noopener">Open this screen in the prototype ${I('arrowRight', 14)}</a></p>` });
 
-tpl('home', 'Home (A and B)', 'screen=home', 'One home, two variants. A: the starting point first, then three numbers, templates and forms. B: a dashboard first, with a compact starting point on top.');
+tpl('home', 'Home (A and B)', 'screen=home', 'One home, two variants. A: the starting point first, on a soft orange glass card, then three numbers and recent activity with status. B: a dashboard with a larger create box and suggestions on top.');
+tpl('templates', 'Templates', 'screen=templates', 'Start from a template; Addo adapts it to the organisation.');
 tpl('upload', 'Upload', 'screen=upload', 'Bring the form you use today.');
 tpl('editor', 'Generate, then edit (A)', 'screen=editor', 'The whole form at once, checked beside the review panel.');
 tpl('guided', 'Guided, step by step (B)', 'screen=guided', 'One section at a time.');
