@@ -173,12 +173,12 @@ function firstResponse() {
 }
 
 /* ---------- Shell ---------- */
-const NAV = { forms: ['overview', 'start', 'upload', 'reading', 'editor', 'guided', 'test', 'publish', 'done'], integrations: ['integrations'], plan: ['plan'], templates: ['templates'], sent: ['sent', 'responses'] };
+const NAV = { forms: ['overview', 'templates', 'start', 'upload', 'reading', 'editor', 'guided', 'test', 'publish', 'done'], integrations: ['integrations'], plan: ['plan'], sent: ['sent', 'responses'] };
 function topbar() {
   const cur = (k) => (NAV[k].includes(S.screen) ? 'aria-current="page"' : '');
   return `<header class="topbar">
     <a class="brand" href="#" data-a="home" aria-label="Addo Forms, all forms"><span class="mark-tile"><img src="${MARK}" alt=""></span><span>Addo <small>Forms</small></span></a>
-    <nav aria-label="Main"><a href="#" data-a="home" ${cur('forms')}>Forms</a><a href="#" data-a="sent" ${cur('sent')}>Sent</a><a href="#" data-a="templates" ${cur('templates')}>Templates</a><a href="#" data-a="integrations" ${cur('integrations')}>Integrations</a><a href="#" data-a="plan" ${cur('plan')}>Plan and credits</a></nav>
+    <nav aria-label="Main"><a href="#" data-a="home" ${cur('forms')}>Forms</a><a href="#" data-a="sent" ${cur('sent')}>Sent</a><a href="#" data-a="integrations" ${cur('integrations')}>Integrations</a><a href="#" data-a="plan" ${cur('plan')}>Plan and credits</a></nav>
     <div class="tb-right">
       <button class="help-btn" data-a="help">${I('help', 16)}Help</button>
       <button class="icon-btn" aria-label="Notifications" data-a="noop">${I('bell')}</button>
