@@ -18,7 +18,7 @@ The key task, from the PDF a customer already uses to a live form signed with Mi
 | A · Generate, then edit | The AI builds the whole form; the person checks each section beside it. | [?v=a](https://leonardobressan-99.github.io/addo-forms/?v=a) |
 | B · Guided, step by step | The AI proposes one section at a time. | [?v=b](https://leonardobressan-99.github.io/addo-forms/?v=b) |
 
-Add `&task=1` for test sessions: it shows the task and times it, from the first click to "Your form is live". The time and the number of times help was opened are the measures for task success.
+The prototype times every session from the first click to "Your form is live" and counts how often help was opened; both show on the live screen and are the measures for task success. The prototype bar at the bottom folds into a small pill.
 
 Other URL options: `?screen=home|overview|sent|templates|upload|reading|editor|guided|test|publish|done|signer|responses|integrations|plan` opens a screen directly; `?embed=1` hides the prototype bar.
 

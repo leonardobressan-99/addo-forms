@@ -7,7 +7,7 @@
      3  Try it as a tenant before publishing (free, nothing is sent)
      4  Publish, send it, and see the first signed answer arrive
    Planned, shown but not built: integrations, API and payments.
-   URL: ?v=a|b  ?task=1 (task bar + timer)  ?screen=<id>  ?embed=1 (no prototype bar)
+   URL: ?v=a|b  ?screen=<id>  ?embed=1 (no prototype bar). The prototype bar folds away and remembers it.
    Everything is simulated in the browser. Names and data are fictional.
    ========================================================================== */
 (() => {
@@ -187,14 +187,10 @@ function topbar() {
   </header>`;
 }
 
-function taskbar() {
-  if (!S.task || EMBED) return '';
-  const t = S.tEnd ? mmss(S.tEnd - S.t0) : S.t0 ? mmss(Date.now() - S.t0) : '0:00';
-  return `<div class="taskbar" role="note"><b>Your task</b><span>You manage rentals at ${ORG}. Make a form that new tenants fill in and sign when they move in, and publish it.</span><span class="tag ${S.tEnd ? 'ok' : 'info'}" id="timer">${S.tEnd ? 'Done in ' + t : t}</span></div>`;
-}
-
+let PB_OPEN = true; try { PB_OPEN = localStorage.getItem('addo-pb') !== 'closed'; } catch (e) {}
 function protobar() {
   if (EMBED) return '';
+  if (!PB_OPEN) return `<aside class="protobar mini" aria-label="Prototype controls"><button class="pb-open" data-a="pb-toggle" aria-expanded="false" title="Show prototype controls"><span class="pb-dot"></span>Prototype · ${S.v.toUpperCase()}${I('chevronDown', 14)}</button></aside>`;
   return `<aside class="protobar" aria-label="Prototype controls">
     <span class="pb-label">Prototype</span>
     <div class="segmented" role="group" aria-label="Variant">
@@ -203,6 +199,7 @@ function protobar() {
     </div>
     <button class="btn sm ghost" data-a="restart">${I('refresh', 15)}Restart</button>
     <a class="btn sm ghost" href="design-system/">Design system</a>
+    <button class="icon-btn pb-min" data-a="pb-toggle" aria-expanded="true" aria-label="Hide prototype controls" title="Hide">${I('chevronDown', 16)}</button>
   </aside>`;
 }
 
@@ -503,11 +500,11 @@ function guided() {
         ${s.fields.map((f, j) => `<div class="prop-row ${f.on ? '' : 'off'}">
           <label class="check" title="${f.on ? 'Remove' : 'Keep'} this ${f.type === 'sign' ? 'signature' : 'question'}"><input type="checkbox" ${f.on ? 'checked' : ''} data-a="toggle-field" data-s="${s.id}" data-f="${j}"><span class="sr-only">Keep</span></label>
           <span style="display:grid;gap:2px;flex:1"><b>${esc(f.label)}</b>${f.rule ? `<span class="rule t-caption" style="color:var(--accent-text);display:flex;gap:4px;align-items:center">${I('branch', 13)}${esc(f.rule)}</span>` : ''}${f.from ? `<span class="t-caption muted">Filled in from MitID</span>` : ''}${f.chk && on(f.chk) ? `<span class="t-caption muted" style="display:flex;gap:4px;align-items:center">${I('shield', 13)}Check: ${CHECK_TEXT[f.chk]}</span>` : ''}</span>
-          <span class="p-type">${TYPE[f.type]}</span></div>`).join('')}
+          <span class="p-type">${TYPE[f.type]}</span><button class="icon-btn" data-a="del-field" data-s="${s.id}" data-f="${j}" aria-label="Delete “${esc(f.label)}”" title="Delete">${I('trash', 16)}</button></div>`).join('')}
         ${s.id === 'sign' ? docOut() : ''}
         ${featureBoxes(s.id)}
       </div>
-      <button class="btn ghost sm" style="justify-self:start" data-a="noop">${I('plus', 15)}Add a question</button>`;
+      <div style="display:flex;gap:8px"><button class="btn ghost sm" data-a="add-field" data-s="${s.id}" data-open="1">${I('plus', 15)}Add a question</button><button class="btn ghost sm" data-a="edit" data-s="${s.id}">${I('edit', 15)}Change questions</button></div>`;
   } else {
     body = `<div class="g-q"><h1 class="t-title">Here is your form</h1><p class="muted">${builtLine(counts())}. Try it as a tenant before anyone else sees it.</p></div>
       <div class="canvas" style="max-width:none">${S.sections.map((s, i) => sectionCard({ ...s, accepted: true }, i, { noFeatures: true })).join('')}</div>`;
@@ -786,8 +783,13 @@ function modal() {
     const s = S.sections.find((x) => x.id === S.modal.slice(5));
     return `<div class="scrim" data-a="close" role="dialog" aria-modal="true" aria-label="Change section"><div class="modal" data-stop><div class="m-body">
       <h2>Change “${esc(s.title)}”</h2>
-      ${s.fields.map((f, j) => `<div class="prop-row ${f.on ? '' : 'off'}" style="box-shadow:none;background:var(--surface-2)"><label class="check"><input type="checkbox" ${f.on ? 'checked' : ''} data-a="toggle-field" data-s="${s.id}" data-f="${j}"><span class="sr-only">Keep</span></label><input class="input" value="${esc(f.label)}" data-in="label" data-s="${s.id}" data-f="${j}" aria-label="Question"><span class="p-type">${TYPE[f.type]}</span></div>`).join('')}
-    </div><div class="card-foot"><button class="btn secondary" data-a="close">Cancel</button><button class="btn primary" data-a="accept" data-s="${s.id}">${s.accepted ? 'Save changes' : 'Save and mark as checked'}</button></div></div></div>`;
+      <p class="t-caption muted">Rename, change the answer type, delete, or add a question. Nothing changes until you save.</p>
+      <div class="edit-rows">${s.fields.map((f, j) => `<div class="prop-row edit-row" style="box-shadow:none;background:var(--surface-2)">
+        <input class="input" value="${esc(f.label)}" data-in="label" data-s="${s.id}" data-f="${j}" aria-label="Question ${j + 1}" placeholder="Write the question">
+        <label class="sr-only" for="ft-${j}">Answer type</label><select id="ft-${j}" class="select sm" data-sel="ftype" data-s="${s.id}" data-f="${j}">${Object.entries(TYPE).map(([k, v]) => `<option value="${k}" ${f.type === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+        <button class="icon-btn" data-a="del-field" data-s="${s.id}" data-f="${j}" aria-label="Delete “${esc(f.label || 'new question')}”" title="Delete">${I('trash', 16)}</button></div>`).join('')}</div>
+      <button class="btn ghost sm" style="justify-self:start" data-a="add-field" data-s="${s.id}">${I('plus', 15)}Add a question</button>
+    </div><div class="card-foot"><button class="btn secondary" data-a="close">Cancel</button><button class="btn primary" data-a="save-edit" data-s="${s.id}">${s.accepted ? 'Save changes' : 'Save and mark as checked'}</button></div></div></div>`;
   }
   return '';
 }
@@ -799,7 +801,7 @@ function render() {
   const app = $('#app');
   const a = document.activeElement, keep = a && a.dataset && (a.dataset.in || a.dataset.t) ? { sel: a.dataset.in ? `[data-in="${a.dataset.in}"]` : `[data-t="${a.dataset.t}"]`, s: a.selectionStart } : null;
   const bars = [...app.querySelectorAll('.progress > i')].map((b) => b.getBoundingClientRect().width / (b.parentElement.getBoundingClientRect().width || 1));
-  app.innerHTML = topbar() + taskbar() + (VIEW[S.screen] || overview)() + modal() + protobar() + (EMBED ? '' : `<p class="concept-note">Interview concept by Leonardo Bressan. Not made by or affiliated with Addo or Twoday. Names and data are fictional.</p>`);
+  app.innerHTML = topbar() + (VIEW[S.screen] || overview)() + modal() + protobar() + (EMBED ? '' : `<p class="concept-note">Interview concept by Leonardo Bressan. Not made by or affiliated with Addo or Twoday. Names and data are fictional.</p>`);
   // A new screen arrives softly; a redraw of the same screen does not move.
   if (S.screen !== last.screen) { const m = app.querySelector('main, .editor'); if (m) m.classList.add('screen-in'); }
   else app.querySelectorAll('.progress > i').forEach((b, k) => { if (bars[k] == null) return; b.style.width = (bars[k] * 100) + '%'; b.getBoundingClientRect(); requestAnimationFrame(() => { b.style.width = ''; }); });
@@ -840,12 +842,23 @@ const A = {
   restart: () => { clearTimeout(runSend.t); const v = S.v, task = S.task; S = fresh(); S.v = v; S.task = task; render(); window.scrollTo(0, 0); },
   help: () => { S.help++; S.modal = 'help'; render(); },
   'help-lang': (el) => { S.helpLang = el.dataset.l; render(); },
-  close: () => { if (!S.modal) return; const sc = $('.scrim'); if (!sc || sc.classList.contains('closing') || matchMedia('(prefers-reduced-motion: reduce)').matches) { S.modal = null; render(); return; } sc.classList.add('closing'); setTimeout(() => { S.modal = null; render(); }, 200); },
+  close: () => { if (!S.modal) return; if (S.modal.startsWith('edit:') && S.snap) { const s = S.sections.find((x) => x.id === S.snap.id); s.fields = S.snap.fields; S.snap = null; } const sc = $('.scrim'); if (!sc || sc.classList.contains('closing') || matchMedia('(prefers-reduced-motion: reduce)').matches) { S.modal = null; render(); return; } sc.classList.add('closing'); setTimeout(() => { S.modal = null; render(); }, 200); },
   signer: () => { S.modal = 'signer'; render(); },
   focus: (el) => { S.focus = el.dataset.s; render(); const t = $('#sec-' + el.dataset.s); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
   accept: (el) => { const s = S.sections.find((x) => x.id === el.dataset.s); s.accepted = true; S.modal = null; S.focus = null; render(); },
   'accept-all': () => { S.sections.forEach((s) => (s.accepted = true)); render(); },
-  edit: (el) => { S.modal = 'edit:' + el.dataset.s; render(); },
+  edit: (el) => { const s = S.sections.find((x) => x.id === el.dataset.s); S.snap = { id: s.id, fields: JSON.parse(JSON.stringify(s.fields)) }; S.modal = 'edit:' + s.id; render(); },
+  'add-field': (el) => {
+    const s = S.sections.find((x) => x.id === el.dataset.s);
+    if (el.dataset.open) { S.snap = { id: s.id, fields: JSON.parse(JSON.stringify(s.fields)) }; S.modal = 'edit:' + s.id; }
+    s.fields.push({ label: '', type: s.id === 'sign' ? 'sign' : 'text', on: true, added: true }); render();
+    const ins = document.querySelectorAll('.edit-row .input'); if (ins.length) ins[ins.length - 1].focus();
+  },
+  'del-field': (el) => {
+    const s = S.sections.find((x) => x.id === el.dataset.s), j = +el.dataset.f, label = s.fields[j].label || 'New question';
+    leave(el.closest('.prop-row'), () => { s.fields.splice(j, 1); render(); if (!S.modal) toast(`Deleted “${label}”`); }, 220);
+  },
+  'save-edit': (el) => { const s = S.sections.find((x) => x.id === el.dataset.s); s.fields = s.fields.filter((f) => f.label.trim()); s.fields.forEach((f) => { f.label = f.label.trim(); }); S.snap = null; A.accept(el); },
   'toggle-field': (el) => { const s = S.sections.find((x) => x.id === el.dataset.s); s.fields[+el.dataset.f].on = el.checked; const row = el.closest('.prop-row'); if (row) row.classList.toggle('off', !el.checked); },
   'feat-add': (el) => { const f = FEATURES.find((x) => x.id === el.dataset.f); leave(el.closest('.feat'), () => { S.feat[f.id] = 'added'; render(); toast(f.kind === 'Document' ? 'The signed PDF will be created' : 'Check added'); }); },
   'feat-no': (el) => { leave(el.closest('.feat'), () => { S.feat[el.dataset.f] = 'no'; render(); }); },
@@ -879,6 +892,7 @@ const A = {
   'quick-send': (el) => { S.quick.form = el.dataset.f; S.modal = 'quick-send'; render(); const i = $('#q-to'); if (i) i.focus(); },
   'quick-go': () => { const to = S.quick.email.trim(); if (!/.+@.+\..+/.test(to)) { toast('Write an email address'); return; } S.modal = null; S.activity.unshift(['info', `Sent to ${to}`, S.quick.form, 'Just now']); const f = S.forms.find((x) => x.name === S.quick.form); if (f) f.waiting += 1; to.split(',').forEach((e) => S.sent.unshift({ name: e.trim(), email: e.trim(), form: S.quick.form, prop: '–', status: 'Not opened', when: 'Just now' })); S.quick.email = ''; render(); toast('Sent. You are notified when it is signed'); },
   remind: () => toast('Reminder sent'),
+  'pb-toggle': () => { PB_OPEN = !PB_OPEN; try { localStorage.setItem('addo-pb', PB_OPEN ? 'open' : 'closed'); } catch (e) {} render(); const b = $('.protobar button[data-a="pb-toggle"]'); if (b) b.focus(); },
   templates: () => go('templates'),
   sent: () => go('sent'),
   'sent-tab': (el) => { S.sv.tab = el.dataset.k; render(); },
@@ -913,10 +927,12 @@ document.addEventListener('input', (e) => {
   if (k === 'sentq') { S.sv.q = e.target.value; render(); return; }
   S[k] = e.target.value;
 });
-document.addEventListener('change', (e) => { if (e.target.dataset.sel === 'form') { S.sv.form = e.target.value; render(); } });
+document.addEventListener('change', (e) => {
+  if (e.target.dataset.sel === 'form') { S.sv.form = e.target.value; render(); }
+  if (e.target.dataset.sel === 'ftype') { const s = S.sections.find((x) => x.id === e.target.dataset.s); s.fields[+e.target.dataset.f].type = e.target.value; }
+});
 document.addEventListener('dragover', (e) => { if (e.target.closest('.upload')) { e.preventDefault(); e.target.closest('.upload').classList.add('over'); } });
 document.addEventListener('drop', (e) => { if (e.target.closest('.upload')) { e.preventDefault(); A.pick(); } });
-setInterval(() => { const t = $('#timer'); if (t && S.t0 && !S.tEnd) t.textContent = mmss(Date.now() - S.t0); }, 1000);
 
 if (SCREENS.includes(params.get('screen'))) jump(params.get('screen'));
 render();

@@ -487,6 +487,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .shortcut b { font-size: 14px; font-weight: 600; }
 .shortcut small { color: var(--muted); font: var(--text-caption); }
 
+/* ---------- Change questions ---------- */
+.edit-rows { display: grid; gap: 8px; max-height: 52vh; overflow: auto; }
+.edit-row { display: flex; gap: 8px; align-items: center; padding: 8px !important; }
+.edit-row .input { flex: 1; min-width: 0; background: var(--surface); }
+.edit-row .select.sm { flex: none; width: 160px; background-color: var(--surface); }
+.prop-row.leaving { opacity: 0; transform: translateX(-8px); max-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; overflow: hidden; transition: opacity 200ms var(--ease), transform 200ms var(--ease), max-height 240ms var(--ease), padding 240ms var(--ease) !important; }
+
 /* ---------- Sent ---------- */
 .sent-bar { display: flex; gap: var(--space-3); align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: var(--space-4); }
 .sent-tools { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
@@ -551,6 +558,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .protobar .segmented button[aria-pressed="true"] { background: var(--glass-accent); color: var(--accent-on); box-shadow: var(--glass-highlight); }
 .protobar .btn.ghost { color: var(--surface); }
 .protobar .btn.ghost:hover { background: rgba(255,255,255,.1); }
+.protobar { animation: pb-in 360ms var(--ease) both; }
+@keyframes pb-in { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+.protobar .pb-min { color: rgba(255,255,255,.7); }
+.protobar .pb-min:hover { background: rgba(255,255,255,.1); color: var(--surface); }
+.protobar.mini { padding: 4px; }
+.pb-open { display: inline-flex; gap: 8px; align-items: center; height: 32px; padding: 0 12px 0 10px; border: 0; border-radius: var(--radius-pill); background: none; color: rgba(255,255,255,.85); font: var(--text-label); cursor: pointer; transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease); }
+.pb-open:hover { background: rgba(255,255,255,.1); color: var(--surface); }
+.pb-open .icon { transform: rotate(180deg); }
+.pb-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(245,132,64,.25); }
 
 @media (max-width: 900px) {
   .editor { grid-template-columns: 1fr; }
